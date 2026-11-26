@@ -387,6 +387,8 @@ This project is built primarily for **learning advanced backend development and 
 
 ---
 
+<a id="known-limitations"></a>
+
 ## ⚠️ Known limitations
 
 The honest scope of a self-built banking simulation — and what I'd fix next.

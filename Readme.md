@@ -384,3 +384,26 @@ By combining:
 the system becomes scalable, secure, and closer to real-world financial platforms.
 
 This project is built primarily for **learning advanced backend development and system design concepts**.
+
+---
+
+## ⚠️ Known limitations
+
+The honest scope of a self-built banking simulation — and what I'd fix next.
+
+- **No automated tests or CI.** Every flow was verified by hand through the mobile and
+  web clients. The transfer path is exactly where a test suite earns its keep.
+- **A transfer is three writes, not one transaction.** The transaction document is
+  created, then the debit and credit ledger entries are written as separate documents.
+  If the process dies between them, a record stays in `pending` — statuses are modelled
+  (`pending` / `completed` / `failed`) but nothing sweeps them yet.
+- **Idempotency is correct under retry, noisy under race.** `transition.model.js` has a
+  unique index on `idempotencyKey`, and the controller pre-checks for an existing key
+  and replays its status. Two concurrent requests with the same new key get a
+  duplicate-key error instead of the original response — retryable, but not
+  transparent.
+- **The clients expect a local API.** Web and mobile each point at a local base URL,
+  and there is no hosted demo, so this repo has to be run to be judged.
+- **Two clients, one flow, no shared package.** `client/src/pages/Transfer.jsx` and
+  `mobile/app/(tabs)/transfer.tsx` are separate implementations of the same transfer
+  logic.

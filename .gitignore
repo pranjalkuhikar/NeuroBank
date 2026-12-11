@@ -25,7 +25,7 @@ coverage
 # nyc test coverage
 .nyc_output
 
-# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
+# Grunt intermediate storage (https://gruntjs.com/creating-plugins#grunt)
 .grunt
 
 # Bower dependency directory (https://bower.io/)
@@ -49,12 +49,6 @@ web_modules/
 
 # Optional npm cache directory
 .npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional stylelint cache
-.stylelintcache
 
 # Optional REPL history
 .node_repl_history
@@ -86,44 +80,42 @@ dist
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js
-# https://nextjs.org/blog/next-9-1#public-directory-support
+# https://nextjs.org/blog/2019-09-16-creating-nextjs-apps-with-closures
 # public
 
-# vuepress build output
+# vuepress build / generate
 .vuepress/dist
 
-# vuepress v2.x temp and cache directory
+# vuepress v2 temp
 .temp
 .cache
 
-# Sveltekit cache directory
+# Sveltekit
 .svelte-kit/
 
-# vitepress build output
+# vitepress
 **/.vitepress/dist
-
-# vitepress cache directory
 **/.vitepress/cache
 
-# Docusaurus cache and generated files
+# Docusaurus
 .docusaurus
 
-# Serverless directories
+# Serverless
 .serverless/
 
-# FuseBox cache
+# FuseBox
 .fusebox/
 
-# DynamoDB Local files
+# DynamoDB Local
 .dynamodb/
 
-# Firebase cache directory
+# Firebase
 .firebase/
 
-# TernJS port file
+# TernJS port
 .tern-port
 
-# Stores VSCode versions used for testing VSCode extensions
+# VSCode test
 .vscode-test
 
 # pnpm
@@ -142,3 +134,4 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+wallet-assessment/backend/data/

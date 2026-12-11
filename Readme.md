@@ -409,3 +409,8 @@ The honest scope of a self-built banking simulation — and what I'd fix next.
 - **Two clients, one flow, no shared package.** `client/src/pages/Transfer.jsx` and
   `mobile/app/(tabs)/transfer.tsx` are separate implementations of the same transfer
   logic.
+
+
+## SQLite wallet assessment
+
+A separate assessment-ready wallet app is available in [`wallet-assessment/`](./wallet-assessment/README.md). It uses React, Express and SQLite, supports credit/debit/balance/history, and includes backend tests. The legacy MongoDB auth, account and transition services are disabled by default; set `ENABLE_MONGO_SERVICES=true` in their environment to start them. The assessment wallet itself does not use MongoDB.

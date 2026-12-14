@@ -44,24 +44,24 @@ const History = ({ onMenuClick }) => {
 
   if (isAccountLoading || isHistoryLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <div className="relative">
-          <div className="absolute inset-0 bg-blue-500/20 blur-2xl rounded-full animate-pulse"></div>
-          <Loader2 className="w-10 h-10 text-blue-600 animate-spin relative z-10" />
+          <div className="absolute inset-0 bg-[#c9eadb]0/20 blur-2xl rounded-full animate-pulse"></div>
+          <Loader2 className="w-10 h-10 text-[#13866e] animate-spin relative z-10" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50 dark:bg-[#0c0f1a] transition-colors duration-300">
+    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411] transition-colors duration-300">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div className="flex items-center gap-4">
             <button
               onClick={onMenuClick}
-              className="md:hidden w-12 h-12 flex items-center justify-center rounded-2xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-gray-600 dark:text-gray-300 shadow-sm"
+              className="md:hidden w-12 h-12 flex items-center justify-center rounded-2xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 shadow-sm"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -78,31 +78,31 @@ const History = ({ onMenuClick }) => {
           <div className="flex items-center gap-3">
             <button 
               onClick={() => refetch()}
-              className="p-3 rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-gray-500 hover:text-blue-500 transition-all shadow-sm group"
+              className="p-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-500 hover:text-[#13866e] transition-all shadow-sm group"
               title="Refresh History"
             >
               <RefreshCcw className="w-5 h-5 group-active:rotate-180 transition-transform duration-500" />
             </button>
             <div className="relative group flex-1 md:w-64">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-[#13866e] transition-colors" />
               <input 
                 type="text" 
                 placeholder="Search ledger..." 
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm"
               />
             </div>
-            <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-sm font-bold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all shadow-sm">
+            <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-sm font-bold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all shadow-sm">
               <Filter className="w-4 h-4" />
               <span className="hidden sm:inline">Filters</span>
             </button>
-            <button className="p-3 rounded-xl bg-blue-600 text-white hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">
+            <button className="p-3 rounded-xl bg-[#159b7c] text-white hover:bg-[#117c64] transition-all shadow-lg shadow-blue-600/20">
               <Download className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* Desktop View Table */}
-        <div className="bg-white dark:bg-[#0f1221] rounded-[40px] border border-gray-100 dark:border-white/5 overflow-hidden shadow-sm">
+        <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-[40px] border border-gray-100 dark:border-white/5 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -241,8 +241,8 @@ const History = ({ onMenuClick }) => {
             <p className="text-[10px] font-black uppercase tracking-widest">Quant-Level Encryption Active</p>
           </div>
           <div className="flex items-center gap-6">
-            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-blue-500 transition-colors uppercase tracking-widest">Legal Disclosure</p>
-            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-blue-500 transition-colors uppercase tracking-widest">Download API Logs</p>
+            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-[#13866e] transition-colors uppercase tracking-widest">Legal Disclosure</p>
+            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-[#13866e] transition-colors uppercase tracking-widest">Download API Logs</p>
           </div>
         </div>
       </div>

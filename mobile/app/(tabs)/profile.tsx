@@ -64,13 +64,13 @@ const Profile = () => {
   ];
 
   return (
-    <ScrollView className="bg-gray-50 dark:bg-[#050714] py-10 px-4">
+    <ScrollView className="bg-[#f1f7f4] dark:bg-[#0a1411] py-10 px-4">
       <Text className="text-3xl text-center my-3 font-semibold dark:text-white">
         Profile Settings
       </Text>
       {/* Profile */}
-      <View className="bg-white flex flex-col items-center gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-        <View className="w-20 h-20 rounded-full bg-blue-500 flex items-center justify-center border-4 border-blue-500/20">
+      <View className="bg-white flex flex-col items-center gap-4 dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-8 relative overflow-hidden shadow-sm">
+        <View className="w-20 h-20 rounded-full bg-[#20a883] flex items-center justify-center border-4 border-[#20a883]/20">
           <Text className="text-white font-black text-5xl">
             {user?.user?.fullName?.firstName.charAt(0).toUpperCase()}
           </Text>
@@ -98,7 +98,7 @@ const Profile = () => {
         </View>
       </View>
       {/* Personal Information */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
+      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-8 relative overflow-hidden shadow-sm">
         <View className="flex-row items-center justify-center gap-2">
           <User color="#3b82f6" size={20} />
           <Text className="text-2xl font-semibold dark:text-white">
@@ -116,7 +116,7 @@ const Profile = () => {
         </View>
       </View>
       {/* Security & Privacy */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
+      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-8 relative overflow-hidden shadow-sm">
         <View className="flex-row items-center justify-center gap-2">
           <Shield color="#3b82f6" size={20} />
           <Text className="text-2xl font-semibold dark:text-white">
@@ -137,7 +137,7 @@ const Profile = () => {
         </View>
       </View>
       {/* App Preference */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
+      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-8 relative overflow-hidden shadow-sm">
         <View className="flex-row items-center justify-center gap-2">
           <Bell color="#F59E0B" size={20} />
           <Text className="text-2xl font-semibold dark:text-white">
@@ -170,7 +170,7 @@ const Profile = () => {
       <Pressable
         onPress={handleLogout}
         disabled={isLoggingOut}
-        className="flex-row items-center justify-center p-4 rounded-[2rem] bg-white dark:bg-[#0f1221] border border-gray-200 dark:border-white/5 w-full mb-8 shadow-sm"
+        className="flex-row items-center justify-center p-4 rounded-[2rem] bg-white dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] w-full mb-8 shadow-sm"
       >
         {isLoggingOut ? (
           <ActivityIndicator color="#ef4444" />
@@ -184,7 +184,7 @@ const Profile = () => {
         )}
       </Pressable>
       {/* Danger Zone */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-10 relative overflow-hidden shadow-sm">
+      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-10 relative overflow-hidden shadow-sm">
         <View className="flex-row items-center justify-center gap-2">
           <Text className="text-2xl font-semibold text-red-600 uppercase tracking-wider">
             Danger Zone

@@ -20,7 +20,7 @@ import {
   useCreateAccountMutation,
 } from "../../services/account.api.js";
 
-const account = () => {
+const Account = () => {
   const { colorScheme } = useColorScheme();
   const { data: profile, refetch: refetchProfile } = useProfileQuery({});
   const { data, isLoading, error, refetch: refetchAccount } = useGetAccountQuery(
@@ -34,7 +34,7 @@ const account = () => {
     setRefreshing(true);
     await Promise.all([refetchProfile(), refetchAccount()]);
     setRefreshing(false);
-  }, []);
+  }, [refetchProfile, refetchAccount]);
 
   const handleCreateAccount = async () => {
     try {
@@ -379,4 +379,4 @@ const account = () => {
   );
 };
 
-export default account;
+export default Account;

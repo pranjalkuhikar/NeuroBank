@@ -1,0 +1,54 @@
+name: NeuroBank CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "ci/**"]
+
+jobs:
+  web-build:
+    name: Web production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+
+  mobile-lint:
+    name: Mobile lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run lint
+
+  backend-syntax:
+    name: Backend JavaScript syntax
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth, account, transition, notification]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install service dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm install
+      - name: Check JavaScript syntax
+        working-directory: ${{ matrix.service }}
+        run: find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check

@@ -50,7 +50,7 @@ const Dashboard = () => {
       accountId ? refetchHistory() : Promise.resolve(),
     ]);
     setRefreshing(false);
-  }, [accountId]);
+  }, [accountId, refetchProfile, refetchAccount, refetchHistory]);
 
   const handleCreateAccount = async () => {
     try {

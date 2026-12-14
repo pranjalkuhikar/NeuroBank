@@ -1,43 +1,59 @@
+import mongoose from "mongoose";
 import { subscribeToQueue } from "./rabbit.js";
 import Account from "../models/account.model.js";
+import ProcessedTransition from "../models/processedTransition.model.js";
 
 export const startTransitionConsumer = async () => {
   try {
     await subscribeToQueue("transition.completed", async (data) => {
-      const { fromAccount, toAccount, amount } = data;
+      const { fromAccount, toAccount, amount, transitionId } = data;
 
+      if (!transitionId || !toAccount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+        throw new Error("Invalid transition.completed event payload");
+      }
+
+      const alreadyProcessed = await ProcessedTransition.exists({ transitionId });
+      if (alreadyProcessed) {
+        console.info(`Transition ${transitionId} was already applied; skipping duplicate event.`);
+        return;
+      }
+
+      const session = await mongoose.startSession();
       try {
-        // Update sender balance (Debit) - SKIP if minting from system (null fromAccount)
-        if (fromAccount) {
-          const senderAccount = await Account.findByIdAndUpdate(
-            fromAccount,
-            { $inc: { balance: -amount } },
-            { new: true }
+        await session.withTransaction(async () => {
+          const duplicate = await ProcessedTransition.findOne({ transitionId }).session(session);
+          if (duplicate) return;
+
+          if (fromAccount) {
+            const sender = await Account.findById(fromAccount).session(session);
+            if (!sender) throw new Error(`Sender account ${fromAccount} was not found`);
+            await Account.updateOne(
+              { _id: fromAccount },
+              { $inc: { balance: -Number(amount) } },
+              { session },
+            );
+          }
+
+          const receiver = await Account.findById(toAccount).session(session);
+          if (!receiver) throw new Error(`Recipient account ${toAccount} was not found`);
+          await Account.updateOne(
+            { _id: toAccount },
+            { $inc: { balance: Number(amount) } },
+            { session },
           );
 
-          if (senderAccount) {
-            console.log(`Account ${fromAccount} debited by ${amount}. New balance: ${senderAccount.balance}`);
-          } else {
-            console.error(`Sender account ${fromAccount} not found during balance sync`);
-          }
-        } else {
-          console.log(`System minting: No sender account to debit.`);
-        }
-
-        // Update receiver balance (Credit)
-        const receiverAccount = await Account.findByIdAndUpdate(
-          toAccount,
-          { $inc: { balance: amount } },
-          { new: true }
-        );
-
-        if (receiverAccount) {
-          console.log(`Account ${toAccount} credited by ${amount}. New balance: ${receiverAccount.balance}`);
-        } else {
-          console.error(`Receiver account ${toAccount} not found during balance sync`);
-        }
+          await ProcessedTransition.create([{ transitionId }], { session });
+        });
       } catch (error) {
-        console.error(`Error syncing balances for transition:`, error);
+        // A competing consumer may win the unique transitionId insert. Treat
+        // that duplicate as successfully handled so RabbitMQ does not requeue it.
+        if (error?.code === 11000) {
+          console.info(`Transition ${transitionId} was concurrently processed; skipping duplicate event.`);
+          return;
+        }
+        throw error;
+      } finally {
+        await session.endSession();
       }
     });
     console.log("Transition consumer started");

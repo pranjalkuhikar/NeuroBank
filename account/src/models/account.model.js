@@ -52,4 +52,6 @@ const accountSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+accountSchema.index({ owner: 1, accountType: 1 }, { unique: true });
+
 export default mongoose.model("Account", accountSchema);

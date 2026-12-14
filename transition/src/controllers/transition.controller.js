@@ -263,9 +263,10 @@ export const generateInitialFunds = async (req, res) => {
     return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
   }
 
+  const sourceAccountForReplay = await Account.findOne({ owner: req.user?.id });
   const existing = await replayIdempotentRequest(
     idempotencyKey.trim(),
-    req.user?.id,
+    sourceAccountForReplay?._id ?? req.user?.id,
     toAccount,
     amount,
     res,

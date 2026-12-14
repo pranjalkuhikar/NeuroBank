@@ -469,7 +469,7 @@ const Transfer = () => {
                           Reference
                         </Text>
                         <Text className="text-sm font-bold text-gray-500 dark:text-gray-400 italic">
-                          "{formData.note}"
+                          &quot;{formData.note}&quot;
                         </Text>
                       </View>
                     ) : null}

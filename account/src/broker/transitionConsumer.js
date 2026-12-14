@@ -27,9 +27,6 @@ export const startTransitionConsumer = async () => {
           if (fromAccount) {
             const sender = await Account.findById(fromAccount).session(session);
             if (!sender) throw new Error(`Sender account ${fromAccount} was not found`);
-            if (sender.balance < Number(amount)) {
-              throw new Error(`Sender account ${fromAccount} has insufficient cached balance`);
-            }
             await Account.updateOne(
               { _id: fromAccount },
               { $inc: { balance: -Number(amount) } },

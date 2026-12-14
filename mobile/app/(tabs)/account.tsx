@@ -20,7 +20,7 @@ import {
   useCreateAccountMutation,
 } from "../../services/account.api.js";
 
-const Account = () => {
+const account = () => {
   const { colorScheme } = useColorScheme();
   const { data: profile, refetch: refetchProfile } = useProfileQuery({});
   const { data, isLoading, error, refetch: refetchAccount } = useGetAccountQuery(
@@ -34,7 +34,7 @@ const Account = () => {
     setRefreshing(true);
     await Promise.all([refetchProfile(), refetchAccount()]);
     setRefreshing(false);
-  }, [refetchProfile, refetchAccount]);
+  }, []);
 
   const handleCreateAccount = async () => {
     try {
@@ -46,7 +46,7 @@ const Account = () => {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <View className="flex-1 items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <Loader2 size={40} color="#3b82f6" />
       </View>
     );
@@ -56,7 +56,7 @@ const Account = () => {
   if ((error as any)?.status === 404 || !data?.account) {
     return (
       <ScrollView
-        className="flex-1 bg-gray-50 dark:bg-[#0c0f1a]"
+        className="flex-1 bg-[#f1f7f4] dark:bg-[#0a1411]"
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: "center",
@@ -65,14 +65,14 @@ const Account = () => {
       >
         <View className="items-center text-center">
           <View className="mb-8">
-            <View className="w-24 h-24 bg-blue-600 rounded-[2rem] items-center justify-center shadow-lg shadow-blue-500/40">
+            <View className="w-24 h-24 bg-[#159b7c] rounded-[2rem] items-center justify-center shadow-lg shadow-blue-500/40">
               <Sparkles size={40} color="#ffffff" />
             </View>
           </View>
 
           <Text className="text-4xl font-black text-gray-900 dark:text-white mb-4 text-center tracking-tight">
             Elevate Your{" "}
-            <Text className="text-blue-600 dark:text-blue-500">Finance</Text>
+            <Text className="text-[#13866e] dark:text-[#13866e]">Finance</Text>
           </Text>
 
           <Text className="text-gray-500 dark:text-gray-400 text-center mb-10 leading-relaxed font-medium">
@@ -81,7 +81,7 @@ const Account = () => {
           </Text>
 
           <View className="w-full gap-4 mb-12">
-            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#0f1221] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
+            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#13251e] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
               <View className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 items-center justify-center">
                 <ShieldCheck size={24} color="#10b981" />
               </View>
@@ -95,8 +95,8 @@ const Account = () => {
               </View>
             </View>
 
-            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#0f1221] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
-              <View className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 items-center justify-center">
+            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#13251e] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
+              <View className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-[#20a883]/10 items-center justify-center">
                 <Zap size={24} color="#3b82f6" />
               </View>
               <View className="items-center">
@@ -144,7 +144,7 @@ const Account = () => {
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50 dark:bg-[#0c0f1a]"
+      className="flex-1 bg-[#f1f7f4] dark:bg-[#0a1411]"
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -185,7 +185,7 @@ const Account = () => {
                 </Text>
               </View>
             </View>
-            <View className="px-2 py-1 rounded-lg bg-blue-500/20 border border-blue-500/30">
+            <View className="px-2 py-1 rounded-lg bg-[#20a883]/20 border border-[#20a883]/30">
               <Text className="text-[8px] font-black text-blue-400 uppercase tracking-widest">
                 Elite
               </Text>
@@ -264,7 +264,7 @@ const Account = () => {
           className="mb-8 overflow-visible"
         >
           <View className="flex-row gap-4">
-            <View className="bg-white dark:bg-[#0f1221] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
+            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
               <View className="w-10 h-10 rounded-xl bg-emerald-500/10 items-center justify-center mb-4">
                 <TrendingUp size={20} color="#10b981" />
               </View>
@@ -276,8 +276,8 @@ const Account = () => {
               </Text>
             </View>
 
-            <View className="bg-white dark:bg-[#0f1221] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
-              <View className="w-10 h-10 rounded-xl bg-blue-500/10 items-center justify-center mb-4">
+            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
+              <View className="w-10 h-10 rounded-xl bg-[#20a883]/10 items-center justify-center mb-4">
                 <Globe size={20} color="#3b82f6" />
               </View>
               <Text className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">
@@ -288,7 +288,7 @@ const Account = () => {
               </Text>
             </View>
 
-            <View className="bg-white dark:bg-[#0f1221] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36 mr-4">
+            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36 mr-4">
               <View className="w-10 h-10 rounded-xl bg-amber-500/10 items-center justify-center mb-4">
                 <Wallet size={20} color="#f59e0b" />
               </View>
@@ -303,7 +303,7 @@ const Account = () => {
         </ScrollView>
 
         {/* Security Matrix */}
-        <View className="bg-white dark:bg-[#0f1221] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-8">
+        <View className="bg-white dark:bg-[#13251e] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-8">
           <Text className="text-xs font-black text-gray-900 dark:text-white mb-6 uppercase tracking-[0.3em]">
             Security Matrix
           </Text>
@@ -312,7 +312,7 @@ const Account = () => {
               {
                 label: "Biometric Key",
                 icon: Fingerprint,
-                colorClass: "bg-blue-500/10",
+                colorClass: "bg-[#20a883]/10",
                 colorCode: "#3b82f6",
                 active: true,
               },
@@ -379,4 +379,4 @@ const Account = () => {
   );
 };
 
-export default Account;
+export default account;

@@ -4,19 +4,25 @@ import generateAccountNumber from "../utils/generateNumber.js";
 
 export const createAccount = async (req, res) => {
   try {
+    const accountType = req.body.accountType || "saving";
+    if (!["saving", "current"].includes(accountType)) {
+      return res.status(400).json({ message: "Account type must be saving or current" });
+    }
     const accountExists = await Account.findOne({
       owner: req.user.id,
+      accountType,
     });
     if (accountExists) {
-      return res.status(400).json({
-        message: "Account already exists",
+      return res.status(409).json({
+        message: `A ${accountType} account already exists`,
+        account: accountExists,
       });
     }
     const account = await Account.create({
       owner: req.user.id,
       ownerName: req.user.fullName,
       accountNumber: generateAccountNumber(),
-      accountType: "saving",
+      accountType,
       balance: 0,
       currency: "INR",
       status: "active",
@@ -40,6 +46,15 @@ export const createAccount = async (req, res) => {
     return res.status(500).json({
       message: error.message,
     });
+  }
+};
+
+export const getAccounts = async (req, res) => {
+  try {
+    const accounts = await Account.find({ owner: req.user.id }).sort({ createdAt: 1 });
+    return res.status(200).json({ message: "Accounts Retrieved", accounts });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
   }
 };
 

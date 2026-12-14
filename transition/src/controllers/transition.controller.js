@@ -4,11 +4,13 @@ import Ledger from "../models/ledger.model.js";
 import mongoose from "mongoose";
 import { publishToQueue } from "../broker/rabbit.js";
 import publishNotificationEvents from "../broker/consumer.js";
+import { calculateLedgerBalance, parsePositiveAmount } from "../utils/transferRules.js";
 
 export const createTransition = async (req, res) => {
   try {
-    const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
-    if (!fromAccount || !toAccount || !amount || !idempotencyKey) {
+    const { fromAccount, toAccount, idempotencyKey } = req.body;
+    const amount = parsePositiveAmount(req.body.amount);
+    if (!fromAccount || !toAccount || amount === null || !idempotencyKey) {
       return res.status(400).json({
         message: "All fields are required",
       });
@@ -75,9 +77,7 @@ export const createTransition = async (req, res) => {
 
     // Calculate sender balance from ledger (sum of credits - sum of debits)
     const ledgerEntries = await Ledger.find({ accountId: fromAccount });
-    const balance = ledgerEntries.reduce((acc, entry) => {
-      return entry.type === "credit" ? acc + entry.amount : acc - entry.amount;
-    }, 0);
+    const balance = calculateLedgerBalance(ledgerEntries);
 
     if (balance < amount) {
       return res.status(400).json({
@@ -199,8 +199,9 @@ export const getTransitions = async (req, res) => {
 
 export const generateInitialFunds = async (req, res) => {
   try {
-    const { toAccount, amount, idempotencyKey } = req.body;
-    if (!toAccount || !amount || !idempotencyKey) {
+    const { toAccount, idempotencyKey } = req.body;
+    const amount = parsePositiveAmount(req.body.amount);
+    if (!toAccount || amount === null || !idempotencyKey) {
       return res.status(400).json({
         message: "All fields are required (toAccount, amount, idempotencyKey)",
       });

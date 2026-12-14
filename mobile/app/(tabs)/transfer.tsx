@@ -119,10 +119,10 @@ const Transfer = () => {
     return (
       <View
         className={`w-5 h-5 rounded-full border-2 items-center justify-center
-        ${step === stepNum ? "border-blue-500" : "border-gray-400"}`}
+        ${step === stepNum ? "border-[#20a883]" : "border-gray-400"}`}
       >
         <Text
-          className={`text-[10px] font-bold ${step === stepNum ? "text-blue-500" : "text-gray-400"}`}
+          className={`text-[10px] font-bold ${step === stepNum ? "text-[#13866e]" : "text-gray-400"}`}
         >
           {stepNum}
         </Text>
@@ -132,7 +132,7 @@ const Transfer = () => {
 
   if (isAccountLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <View className="flex-1 items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <Loader2 size={32} color="#3b82f6" />
       </View>
     );
@@ -154,8 +154,8 @@ const Transfer = () => {
           {/* Header Section */}
           <View className="mb-8 mt-5">
             <View className="flex-row items-center gap-4 mb-2">
-              <View className="px-3 py-1 rounded-full bg-blue-500/10">
-                <Text className="text-blue-500 text-[10px] font-bold uppercase tracking-wider">
+              <View className="px-3 py-1 rounded-full bg-[#20a883]/10">
+                <Text className="text-[#13866e] text-[10px] font-bold uppercase tracking-wider">
                   Transfer Money
                 </Text>
               </View>
@@ -185,7 +185,7 @@ const Transfer = () => {
               {/* Recent Payees */}
               <View className="mb-8">
                 <View className="flex-row items-center gap-2 mb-4">
-                  <View className="p-2 rounded-xl bg-blue-500/10">
+                  <View className="p-2 rounded-xl bg-[#20a883]/10">
                     <History size={20} color="#3b82f6" />
                   </View>
                   <Text className="text-lg font-bold text-gray-900 dark:text-white">
@@ -211,7 +211,7 @@ const Transfer = () => {
                         }
                         className="items-center mr-4 w-24"
                       >
-                        <View className="w-14 h-14 rounded-full bg-blue-600 items-center justify-center mb-2 shadow-sm">
+                        <View className="w-14 h-14 rounded-full bg-[#159b7c] items-center justify-center mb-2 shadow-sm">
                           <User size={24} color="#ffffff" />
                         </View>
                         <Text
@@ -236,7 +236,7 @@ const Transfer = () => {
               </View>
 
               {/* Source Account Card */}
-              <View className="bg-blue-600 rounded-[2.5rem] p-6 shadow-sm mb-6">
+              <View className="bg-[#159b7c] rounded-[2.5rem] p-6 shadow-sm mb-6">
                 <View className="flex-row items-center justify-between mb-6">
                   <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100">
                     Source Account
@@ -256,7 +256,7 @@ const Transfer = () => {
                   </Text>
                 </View>
 
-                <View className="pt-6 border-t border-blue-500/50">
+                <View className="pt-6 border-t border-[#20a883]/50">
                   <Text className="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-1">
                     Available Funds
                   </Text>
@@ -275,7 +275,7 @@ const Transfer = () => {
               </View>
 
               {/* Recipient Input */}
-              <View className="bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-6">
+              <View className="bg-white dark:bg-[#0a1411] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-6">
                 <View className="flex-row items-center gap-3 mb-6">
                   <View className="p-2 rounded-xl bg-indigo-500/10">
                     <User size={20} color="#6366f1" />
@@ -324,7 +324,7 @@ const Transfer = () => {
               </View>
 
               {/* Amount Selection */}
-              <View className="bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-6">
+              <View className="bg-white dark:bg-[#0a1411] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-6">
                 <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 mb-4">
                   Transfer Amount
                 </Text>
@@ -416,7 +416,7 @@ const Transfer = () => {
 
           {step === 2 && (
             <View className="space-y-8">
-              <View className="bg-white dark:bg-[#0c0f1a] rounded-[3rem] border border-gray-100 dark:border-white/5 overflow-hidden shadow-sm">
+              <View className="bg-white dark:bg-[#0a1411] rounded-[3rem] border border-gray-100 dark:border-white/5 overflow-hidden shadow-sm">
                 <View className="p-8 border-b border-gray-100 dark:border-white/5 bg-gray-50/30 dark:bg-white/5">
                   <Text className="text-center text-xl font-black text-gray-900 dark:text-white">
                     Review Transaction
@@ -489,7 +489,7 @@ const Transfer = () => {
                       onPress={handleConfirmTransfer}
                       disabled={isTransitioning}
                       className={`flex-[2] py-5 rounded-2xl items-center justify-center flex-row gap-2 ${
-                        isTransitioning ? "bg-blue-400" : "bg-blue-600"
+                        isTransitioning ? "bg-blue-400" : "bg-[#159b7c]"
                       }`}
                     >
                       {isTransitioning ? (
@@ -531,13 +531,13 @@ const Transfer = () => {
                 .
               </Text>
 
-              <View className="w-full bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border-2 border-dashed border-gray-100 dark:border-white/10 p-6 mb-10">
+              <View className="w-full bg-white dark:bg-[#0a1411] rounded-[2.5rem] border-2 border-dashed border-gray-100 dark:border-white/10 p-6 mb-10">
                 <View className="flex-row justify-between items-center mb-4">
                   <Text className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
                     Reference
                   </Text>
                   <Text
-                    className="text-xs font-black text-blue-500 font-mono"
+                    className="text-xs font-black text-[#13866e] font-mono"
                     numberOfLines={1}
                   >
                     #{transitionResponse?.transition?._id?.slice(-8)}

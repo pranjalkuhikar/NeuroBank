@@ -60,14 +60,14 @@ const Sidebar = ({ isOpen, onClose }) => {
       <div
         className={`
         fixed md:static inset-y-0 left-0 z-50
-        w-[280px] sm:w-80 h-screen bg-white dark:bg-[#0f1221] border-r border-gray-200 dark:border-[#1f2335] flex flex-col p-6 
+        w-[280px] sm:w-80 h-screen bg-[#e5f4ec] dark:bg-[#13251e] border-r border-gray-200 dark:border-[#1f2335] flex flex-col p-6 
         overflow-y-auto transform transition-transform duration-300 ease-in-out
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}
       >
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#159b7c] flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-xl tracking-wide text-gray-900 dark:text-white">
@@ -107,7 +107,7 @@ const Sidebar = ({ isOpen, onClose }) => {
               </p>
             </div>
           </div>
-          <div className="flex flex-col gap-1 pr-1 bg-white dark:bg-[#0f1221] p-1 rounded-lg border border-gray-200 dark:border-[#1f2335]">
+          <div className="flex flex-col gap-1 pr-1 bg-[#e5f4ec] dark:bg-[#13251e] p-1 rounded-lg border border-gray-200 dark:border-[#1f2335]">
             <button
               onClick={() => setTheme("light")}
               className={`p-1.5 rounded-md transition-colors ${theme === "light" ? "bg-gray-100 text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"}`}
@@ -135,7 +135,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 onClick={onClose}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                   isActive
-                    ? "bg-blue-50 text-blue-700 dark:bg-[#1e2235] dark:text-white font-medium"
+                    ? "bg-[#c9eadb] text-blue-700 dark:bg-[#1e2235] dark:text-white font-medium"
                     : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-[#1a1d2d] hover:text-gray-900 dark:hover:text-gray-200"
                 }`}
               >
@@ -147,7 +147,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         </nav>
 
         <div className="mt-auto pt-6 space-y-4">
-          <div className="bg-linear-to-br from-blue-600 to-indigo-800 rounded-2xl p-4 overflow-hidden relative cursor-pointer group">
+          <div className="bg-linear-to-br from-[#159b7c] to-[#0f5f4c] rounded-2xl p-4 overflow-hidden relative cursor-pointer group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-16 -mt-16 transition-transform group-hover:scale-110"></div>
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-4 h-4 text-blue-200" />

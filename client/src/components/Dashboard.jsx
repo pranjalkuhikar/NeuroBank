@@ -66,36 +66,36 @@ const Dashboard = ({ onMenuClick }) => {
 
   if (isAccountLoading || isHistoryLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50 dark:bg-[#0c0f1a] transition-colors duration-300">
+    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411] transition-colors duration-300">
       {/* Header omitted */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           <button
             onClick={onMenuClick}
-            className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white shadow-sm"
+            className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white shadow-sm"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors shadow-sm">
+          <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors shadow-sm">
             <Calendar className="w-4 h-4" />
             <span>This Month</span>
           </button>
         </div>
 
         <div className="flex items-center gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors whitespace-nowrap shadow-sm">
+          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors whitespace-nowrap shadow-sm">
             <LayoutGrid className="w-4 h-4" />
             <span>Manage Widgets</span>
           </button>
-          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm text-white font-medium transition-colors shadow-lg shadow-blue-600/20 whitespace-nowrap">
+          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-[#159b7c] hover:bg-[#117c64] text-sm text-white font-medium transition-colors shadow-lg shadow-blue-600/20 whitespace-nowrap">
             <Plus className="w-4 h-4" />
             <span>Add new Widget</span>
           </button>
@@ -104,11 +104,11 @@ const Dashboard = ({ onMenuClick }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
         {/* AI Insights placeholder */}
-        <div className="lg:col-span-4 h-80 rounded-3xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] flex flex-col justify-between relative overflow-hidden group shadow-sm">
+        <div className="lg:col-span-4 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] flex flex-col justify-between relative overflow-hidden group shadow-sm">
           <div className="absolute inset-0 bg-linear-to-br from-indigo-500/10 dark:from-indigo-900/50 to-blue-500/5 dark:to-blue-900/20"></div>
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 dark:bg-blue-500/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#20a883]/10 dark:bg-[#20a883]/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
           <div className="relative z-10 p-6 flex flex-col h-full justify-between">
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-xs font-medium text-blue-600 dark:text-blue-300 backdrop-blur-md self-start">
+            <div className="inline-flex items-center px-3 py-1 rounded-full border border-[#a6d9c5] dark:border-[#347b62] bg-[#c9eadb] dark:bg-[#1c4938] text-xs font-medium text-[#13866e] dark:text-[#70d7b5] backdrop-blur-md self-start">
               AI Insights
             </div>
             <div>
@@ -132,7 +132,7 @@ const Dashboard = ({ onMenuClick }) => {
           </div>
         </div>
 
-        <div className="lg:col-span-4 h-80 rounded-3xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] p-6 relative shadow-sm">
+        <div className="lg:col-span-4 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
           <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-2">
             Balance Overview
           </h3>
@@ -169,7 +169,7 @@ const Dashboard = ({ onMenuClick }) => {
               <path
                 d={generateChartPath()}
                 fill="none"
-                stroke="#3b82f6"
+                stroke="#20a883"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
@@ -196,7 +196,7 @@ const Dashboard = ({ onMenuClick }) => {
           </button>
         </div>
 
-        <div className="lg:col-span-4 md:col-span-2 h-80 rounded-3xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] p-6 relative shadow-sm">
+        <div className="lg:col-span-4 md:col-span-2 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
           <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-2">
             Earnings
           </h3>
@@ -219,7 +219,7 @@ const Dashboard = ({ onMenuClick }) => {
               <div className="absolute inset-0 box-border border-[16px] border-gray-100 dark:border-[#1e2235] rounded-t-[100px] border-b-0"></div>
               <div className="absolute top-0 left-0 w-[100%] h-full overflow-hidden origin-bottom-right">
                 <div
-                  className="absolute top-0 left-0 w-full h-full box-border border-[16px] border-blue-500 rounded-t-[100px] border-b-0"
+                  className="absolute top-0 left-0 w-full h-full box-border border-[16px] border-[#20a883] rounded-t-[100px] border-b-0"
                   style={{
                     transform: `rotate(${(totalEarnings / (totalEarnings + totalSpending || 1)) * 180}deg)`,
                     transformOrigin: "bottom center",
@@ -242,7 +242,7 @@ const Dashboard = ({ onMenuClick }) => {
           </div>
           <div className="flex justify-center gap-6 mt-6">
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="w-2 h-2 rounded-full bg-blue-500"></span> Current
+              <span className="w-2 h-2 rounded-full bg-[#20a883]"></span> Current
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
               <span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-500"></span>{" "}
@@ -254,7 +254,7 @@ const Dashboard = ({ onMenuClick }) => {
           </button>
         </div>
 
-        <div className="md:col-span-2 lg:col-span-8 bg-white dark:bg-[#151828] rounded-3xl border border-gray-200 dark:border-[#232738] p-6 relative shadow-sm">
+        <div className="md:col-span-2 lg:col-span-8 bg-[#e2f3eb] dark:bg-[#14251f] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
               Transactions
@@ -326,7 +326,7 @@ const Dashboard = ({ onMenuClick }) => {
           </div>
         </div>
 
-        <div className="md:col-span-2 lg:col-span-4 bg-white dark:bg-[#151828] rounded-3xl border border-gray-200 dark:border-[#232738] p-6 relative shadow-sm">
+        <div className="md:col-span-2 lg:col-span-4 bg-[#e2f3eb] dark:bg-[#14251f] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
               Spending
@@ -364,7 +364,7 @@ const Dashboard = ({ onMenuClick }) => {
                 className="flex flex-col items-center gap-2 flex-1 group"
               >
                 <div
-                  className="w-full max-w-10 rounded-t-lg bg-linear-to-t from-gray-200 dark:from-[#1e2235] to-blue-400 dark:to-blue-500/80 relative group-hover:to-blue-500 dark:group-hover:to-blue-400 transition-colors"
+                  className="w-full max-w-10 rounded-t-lg bg-linear-to-t from-gray-200 dark:from-[#1e2235] to-[#20a883] dark:to-[#20a883]/80 relative group-hover:to-[#159b7c] dark:group-hover:to-[#159b7c] transition-colors"
                   style={{ height: `${cat.value * 1.5}px` }}
                 ></div>
                 <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">

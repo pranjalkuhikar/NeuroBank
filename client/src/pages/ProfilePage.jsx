@@ -33,13 +33,13 @@ const ProfilePage = ({ onMenuClick }) => {
   ];
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50 dark:bg-[#0c0f1a]">
+    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411]">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <button
             onClick={onMenuClick}
-            className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-gray-600 dark:text-gray-300 shadow-sm"
+            className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 shadow-sm"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -49,16 +49,16 @@ const ProfilePage = ({ onMenuClick }) => {
         </div>
 
         {/* Profile Card */}
-        <div className="bg-white dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
+        <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-[32px] border border-[#cce7d9] dark:border-[#284638] p-8 mb-8 relative overflow-hidden shadow-sm">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#c9eadb]0/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
           <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
             <div className="relative">
-              <div className="w-32 h-32 rounded-full bg-blue-600 flex items-center justify-center border-4 border-blue-500/20 shadow-inner">
+              <div className="w-32 h-32 rounded-full bg-[#159b7c] flex items-center justify-center border-4 border-[#20a883]/20 shadow-inner">
                 <div className="text-white font-black text-6xl">
                   {user?.user?.fullName?.firstName?.charAt(0)?.toUpperCase() || "U"}
                 </div>
               </div>
-              <button className="absolute bottom-0 right-0 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center border-4 border-white dark:border-[#0f1221] hover:bg-blue-500 transition-all shadow-lg">
+              <button className="absolute bottom-0 right-0 w-10 h-10 rounded-full bg-[#159b7c] text-white flex items-center justify-center border-4 border-white dark:border-[#0f1221] hover:bg-[#117c64] transition-all shadow-lg">
                 <Camera className="w-4 h-4" />
               </button>
             </div>
@@ -68,7 +68,7 @@ const ProfilePage = ({ onMenuClick }) => {
                   {user?.user?.fullName?.firstName}{" "}
                   {user?.user?.fullName?.lastName}
                 </h3>
-                <CheckCircle className="w-5 h-5 text-blue-500" />
+                <CheckCircle className="w-5 h-5 text-[#13866e]" />
               </div>
               <p className="text-gray-500 dark:text-gray-400 mb-6 font-medium">
                 Verified Platinum Account
@@ -92,9 +92,9 @@ const ProfilePage = ({ onMenuClick }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Personal Info */}
           <div className="space-y-6">
-            <div className="bg-white dark:bg-[#0f1221] rounded-3xl border border-gray-200 dark:border-white/5 p-6 shadow-sm">
+            <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 shadow-sm">
               <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-6 uppercase tracking-wider flex items-center gap-2">
-                <User className="w-4 h-4 text-blue-500" />
+                <User className="w-4 h-4 text-[#13866e]" />
                 Personal Information
               </h3>
               <div className="space-y-4">
@@ -103,7 +103,7 @@ const ProfilePage = ({ onMenuClick }) => {
                     {" "}
                     Email Address
                   </label>
-                  <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 dark:bg-white/5 border border-transparent group-hover:border-blue-500/30 transition-all mt-1">
+                  <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 dark:bg-white/5 border border-transparent group-hover:border-[#20a883]/30 transition-all mt-1">
                     <span className="text-sm font-medium">
                       {user?.user?.email}
                     </span>
@@ -113,7 +113,7 @@ const ProfilePage = ({ onMenuClick }) => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0f1221] rounded-3xl border border-gray-200 dark:border-white/5 p-6 shadow-sm">
+            <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 shadow-sm">
               <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-6 uppercase tracking-wider flex items-center gap-2">
                 <Shield className="w-4 h-4 text-emerald-500" />
                 Security & Privacy
@@ -134,7 +134,7 @@ const ProfilePage = ({ onMenuClick }) => {
 
           {/* Preferences */}
           <div className="space-y-6">
-            <div className="bg-white dark:bg-[#0f1221] rounded-3xl border border-gray-200 dark:border-white/5 p-6 shadow-sm">
+            <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 shadow-sm">
               <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-6 uppercase tracking-wider flex items-center gap-2">
                 <Bell className="w-4 h-4 text-amber-500" />
                 App Preferences

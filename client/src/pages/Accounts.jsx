@@ -38,10 +38,10 @@ const Accounts = ({ onMenuClick }) => {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <div className="relative">
-          <div className="absolute inset-0 bg-blue-500/20 blur-2xl rounded-full animate-pulse"></div>
-          <Loader2 className="w-10 h-10 text-blue-600 animate-spin relative z-10" />
+          <div className="absolute inset-0 bg-[#c9eadb]0/20 blur-2xl rounded-full animate-pulse"></div>
+          <Loader2 className="w-10 h-10 text-[#13866e] animate-spin relative z-10" />
         </div>
       </div>
     );
@@ -50,11 +50,11 @@ const Accounts = ({ onMenuClick }) => {
   // State 1: No Account Found (404)
   if (error?.status === 404 || !data?.account) {
     return (
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50 dark:bg-[#0c0f1a]">
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411]">
         <div className="max-w-4xl mx-auto h-[80vh] flex flex-col items-center justify-center text-center">
           <div className="relative mb-8 group">
-            <div className="absolute inset-0 bg-blue-600/20 blur-3xl rounded-full scale-150 animate-pulse"></div>
-            <div className="w-24 h-24 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-[2rem] flex items-center justify-center relative z-10 rotate-3 group-hover:rotate-6 transition-transform shadow-2xl shadow-blue-500/40">
+            <div className="absolute inset-0 bg-[#159b7c]/20 blur-3xl rounded-full scale-150 animate-pulse"></div>
+            <div className="w-24 h-24 bg-gradient-to-tr from-[#159b7c] to-[#0f5f4c] rounded-[2rem] flex items-center justify-center relative z-10 rotate-3 group-hover:rotate-6 transition-transform shadow-2xl shadow-blue-500/40">
               <Sparkles className="w-10 h-10 text-white" />
             </div>
           </div>
@@ -70,7 +70,7 @@ const Accounts = ({ onMenuClick }) => {
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-12 w-full max-w-2xl">
-            <div className="p-8 rounded-[2.5rem] bg-white dark:bg-[#0f1221] border border-gray-100 dark:border-white/5 flex flex-col items-center gap-4 hover:border-blue-500/30 transition-all shadow-sm">
+            <div className="p-8 rounded-[2.5rem] bg-[#e5f4ec] dark:bg-[#13251e] border border-gray-100 dark:border-white/5 flex flex-col items-center gap-4 hover:border-[#20a883]/30 transition-all shadow-sm">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6" />
               </div>
@@ -83,8 +83,8 @@ const Accounts = ({ onMenuClick }) => {
                 </p>
               </div>
             </div>
-            <div className="p-8 rounded-[2.5rem] bg-white dark:bg-[#0f1221] border border-gray-100 dark:border-white/5 flex flex-col items-center gap-4 hover:border-blue-500/30 transition-all shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 flex items-center justify-center">
+            <div className="p-8 rounded-[2.5rem] bg-[#e5f4ec] dark:bg-[#13251e] border border-gray-100 dark:border-white/5 flex flex-col items-center gap-4 hover:border-[#20a883]/30 transition-all shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-[#c9eadb] dark:bg-[#c9eadb]0/10 text-[#13866e] flex items-center justify-center">
                 <Zap className="w-6 h-6" />
               </div>
               <div className="text-center">
@@ -103,7 +103,7 @@ const Accounts = ({ onMenuClick }) => {
             disabled={isCreating}
             className="group relative flex items-center gap-3 px-14 py-5 rounded-[2rem] bg-gray-900 dark:bg-white text-white dark:text-black font-black text-lg overflow-hidden transition-all transform hover:scale-[1.03] active:scale-95 disabled:opacity-50"
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-[#159b7c] to-[#0f5f4c] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             {isCreating ? (
               <Loader2 className="w-6 h-6 animate-spin relative z-10" />
             ) : (
@@ -124,13 +124,13 @@ const Accounts = ({ onMenuClick }) => {
   const account = data.account;
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50 dark:bg-[#0c0f1a]">
+    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411]">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-10">
           <div className="flex items-center gap-4">
             <button
               onClick={onMenuClick}
-              className="md:hidden w-12 h-12 flex items-center justify-center rounded-2xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738] text-gray-600 dark:text-gray-300 shadow-sm"
+              className="md:hidden w-12 h-12 flex items-center justify-center rounded-2xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 shadow-sm"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -184,7 +184,7 @@ const Accounts = ({ onMenuClick }) => {
                     </div>
                   </div>
                     <div className="flex flex-col items-end">
-                      <div className="px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[7px] sm:text-[9px] font-black text-blue-400 uppercase tracking-widest mb-2 sm:mb-3">
+                      <div className="px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#c9eadb]0/10 border border-[#20a883]/20 text-[7px] sm:text-[9px] font-black text-blue-400 uppercase tracking-widest mb-2 sm:mb-3">
                         Priority Elite
                       </div>
                     </div>
@@ -221,7 +221,7 @@ const Accounts = ({ onMenuClick }) => {
                   </div>
 
                   <div className="relative group/id max-w-full overflow-hidden">
-                    <div className="absolute inset-0 bg-blue-500/20 blur-2xl -m-4 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div className="absolute inset-0 bg-[#c9eadb]0/20 blur-2xl -m-4 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <div className="relative bg-white/5 backdrop-blur-2xl border border-white/10 rounded-2xl sm:rounded-[32px] p-6 sm:p-8 py-5 sm:py-6 flex flex-col items-start md:items-end group-hover:border-white/30 transition-all">
                       <p className="text-[8px] sm:text-[9px] text-white/30 uppercase font-black tracking-widest mb-1.5 sm:mb-2">
                         Vault Identifier
@@ -279,8 +279,8 @@ const Accounts = ({ onMenuClick }) => {
                   label: "Global Liquidity",
                   value: "Liquid",
                   icon: Globe,
-                  color: "text-blue-500",
-                  bg: "bg-blue-500/10",
+                  color: "text-[#13866e]",
+                  bg: "bg-[#c9eadb]0/10",
                 },
                 {
                   label: "Reserve Limit",
@@ -292,7 +292,7 @@ const Accounts = ({ onMenuClick }) => {
               ].map((stat, i) => (
                 <div
                   key={i}
-                  className="bg-white dark:bg-[#0f1221] p-8 rounded-[2.5rem] border border-gray-100 dark:border-white/5 shadow-sm hover:shadow-xl transition-all"
+                  className="bg-[#e5f4ec] dark:bg-[#13251e] p-8 rounded-[2.5rem] border border-gray-100 dark:border-white/5 shadow-sm hover:shadow-xl transition-all"
                 >
                   <div
                     className={`w-10 h-10 rounded-xl ${stat.bg} ${stat.color} flex items-center justify-center mb-6`}
@@ -312,7 +312,7 @@ const Accounts = ({ onMenuClick }) => {
 
           {/* Side Control Panel */}
           <div className="space-y-6">
-            <div className="bg-white dark:bg-[#0f1221] rounded-[40px] border border-gray-100 dark:border-white/5 p-8 shadow-sm">
+            <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-[40px] border border-gray-100 dark:border-white/5 p-8 shadow-sm">
               <h3 className="text-xs font-black text-gray-900 dark:text-white mb-8 uppercase tracking-[0.3em]">
                 Security Matrix
               </h3>
@@ -339,7 +339,7 @@ const Accounts = ({ onMenuClick }) => {
                 ].map((tool, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between p-5 rounded-3xl bg-gray-50 dark:bg-white/[0.03] border border-transparent hover:border-blue-500/10 transition-all cursor-pointer group"
+                    className="flex items-center justify-between p-5 rounded-3xl bg-gray-50 dark:bg-white/[0.03] border border-transparent hover:border-[#20a883]/10 transition-all cursor-pointer group"
                   >
                     <div className="flex items-center gap-4">
                       <div
@@ -376,7 +376,7 @@ const Accounts = ({ onMenuClick }) => {
                   Join our exclusive tier for institutional-grade features and
                   zero fees.
                 </p>
-                <button className="w-full py-4 rounded-2xl bg-white text-blue-600 font-black text-xs uppercase tracking-widest hover:bg-gray-100 transition-all shadow-xl">
+                <button className="w-full py-4 rounded-2xl bg-white text-[#13866e] font-black text-xs uppercase tracking-widest hover:bg-gray-100 transition-all shadow-xl">
                   Claim Invitation
                 </button>
               </div>

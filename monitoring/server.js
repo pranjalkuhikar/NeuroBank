@@ -111,4 +111,4 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { error: "Not found" });
 });
 
-server.listen(PORT, "0.0.0.0", () => console.log(`NeuroBank Monitoring Dashboard running at http://localhost:${PORT}`));
+server.listen(PORT, "127.0.0.1", () => console.log(`NeuroBank Monitoring Dashboard running at http://localhost:${PORT}`));

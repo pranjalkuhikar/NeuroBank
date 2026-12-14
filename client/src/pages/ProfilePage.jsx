@@ -11,11 +11,11 @@ import {
   ChevronRight,
   Menu,
 } from "lucide-react";
-import { useTheme } from "../context/ThemeContext";
+import { ACCENT_PALETTES, useTheme } from "../context/ThemeContext";
 import { useProfileQuery } from "../services/auth.api";
 
 const ProfilePage = ({ onMenuClick }) => {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   const { data: user } = useProfileQuery();
 
   const userStats = [
@@ -163,6 +163,18 @@ const ProfilePage = ({ onMenuClick }) => {
               </div>
             </div>
 
+            <div className="bg-white dark:bg-[#0f1221] rounded-3xl border border-gray-200 dark:border-white/5 p-6 shadow-sm">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-2 uppercase tracking-wider">Color theme</h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">Choose an accent color for buttons, highlights, and active states. Your choice is saved on this device.</p>
+              <div className="grid grid-cols-5 gap-3">
+                {Object.entries(ACCENT_PALETTES).map(([key, palette]) => (
+                  <button key={key} type="button" onClick={() => setAccent(key)} aria-label={palette.label + " accent"} aria-pressed={accent === key} title={palette.label}
+                    className={accent === key ? "h-11 rounded-xl border-2 border-gray-900 dark:border-white scale-105" : "h-11 rounded-xl border-2 border-transparent"}
+                    style={{ backgroundColor: palette.color }} />
+                ))}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">Selected: <span className="font-semibold text-gray-900 dark:text-white">{ACCENT_PALETTES[accent].label}</span></p>
+            </div>
             <div className="bg-red-50 dark:bg-red-500/5 rounded-3xl border border-red-100 dark:border-red-500/10 p-6">
               <h3 className="text-sm font-bold text-red-600 mb-4 uppercase tracking-wider">
                 Danger Zone

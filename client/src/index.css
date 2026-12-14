@@ -65,3 +65,22 @@
 .border-blue-500 { border-color: var(--accent) !important; }
 .hover\\:bg-blue-500:hover { background-color: var(--accent) !important; }
 .focus\\:ring-blue-500:focus { --tw-ring-color: var(--accent) !important; }
+
+
+/* Mint fintech surfaces used across redesigned screens. */
+:root {
+  --surface: #e5f4ec;
+  --surface-raised: #f8fcf9;
+  --surface-border: #cce7d9;
+  --ink: #12251d;
+  --muted: #668074;
+  --accent: #20a883;
+  --accent-soft: #c9eadb;
+}
+.dark {
+  --surface: #14251f;
+  --surface-raised: #1a3028;
+  --surface-border: #284638;
+  --ink: #effaf4;
+  --muted: #a4c0b1;
+}

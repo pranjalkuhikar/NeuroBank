@@ -4,27 +4,29 @@ import redis from "../utils/redis.js";
 
 export const authMiddleware = async (req, res, next) => {
   const cookieToken = req.cookies?.token;
-  const headerToken = req.headers.authorization?.split(" ")[1];
+  const authorization = req.headers.authorization;
+  const headerToken = authorization?.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : null;
   const token = cookieToken || headerToken;
-  if (!token) return res.status(401).json({ message: "No token provided" });
 
-  // try {
-  //   const isBlacklisted = await redis.get(`blacklist:${token}`);
-  //   if (isBlacklisted) {
-  //     return res.status(403).json({ message: "Token is blacklisted" });
-  //   }
-  // } catch (error) {
-  //   console.error("Redis Error in authMiddleware:", error);
-  //   return res
-  //     .status(500)
-  //     .json({ message: "Internal server error during authentication check" });
-  // }
+  if (!token) {
+    return res.status(401).json({ message: "No token provided" });
+  }
 
   try {
     const decoded = jwt.verify(token, config.JWT_SECRET);
+    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isBlacklisted) {
+      return res.status(401).json({ message: "Session has been revoked. Please log in again." });
+    }
     req.user = decoded;
-    next();
+    return next();
   } catch (error) {
-    return res.status(401).json({ message: "Invalid token", error });
+    if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError" || error.name === "NotBeforeError") {
+      return res.status(401).json({ message: "Invalid or expired token" });
+    }
+    console.error("Authentication/session store error:", error);
+    return res.status(503).json({ message: "Authentication service temporarily unavailable" });
   }
 };

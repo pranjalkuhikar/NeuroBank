@@ -135,7 +135,7 @@ const Login = () => {
             {/* Login Link */}
             <View className="flex-row items-center justify-center">
               <Text className="text-gray-500 dark:text-gray-400 text-base">
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
               </Text>
               <Link href="./register" asChild>
                 <Pressable>

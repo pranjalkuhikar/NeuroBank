@@ -1,135 +1,185 @@
+import mongoose from "mongoose";
 import Transition from "../models/transition.model.js";
 import Account from "../models/account.model.js";
 import Ledger from "../models/ledger.model.js";
-import mongoose from "mongoose";
 import { publishToQueue } from "../broker/rabbit.js";
 import publishNotificationEvents from "../broker/consumer.js";
 
-export const createTransition = async (req, res) => {
+const getAccountByReference = async (reference, session) => {
+  if (mongoose.Types.ObjectId.isValid(reference)) {
+    const byId = await Account.findById(reference).session(session);
+    if (byId) return byId;
+  }
+  return Account.findOne({ accountNumber: String(reference) }).session(session);
+};
+
+const getLedgerBalance = async (accountId, session) => {
+  const entries = await Ledger.find({ accountId: String(accountId) }).session(session);
+  return entries.reduce(
+    (balance, entry) =>
+      entry.type === "credit" ? balance + entry.amount : balance - entry.amount,
+    0,
+  );
+};
+
+const replayIdempotentRequest = async (idempotencyKey, fromAccount, toAccount, amount, res) => {
+  const existing = await Transition.findOne({ idempotencyKey });
+  if (!existing) return false;
+
+  const sameRequest =
+    String(existing.fromAccount) === String(fromAccount) &&
+    String(existing.toAccount) === String(toAccount) &&
+    Number(existing.amount) === Number(amount);
+
+  if (!sameRequest) {
+    res.status(409).json({ message: "Idempotency key was already used for a different request" });
+    return true;
+  }
+
+  if (existing.status === "completed") {
+    res.status(200).json({ message: "Transition already completed", transition: existing, replayed: true });
+    return true;
+  }
+
+  res.status(409).json({
+    message: "A request with this idempotency key already exists",
+    transition: existing,
+  });
+  return true;
+};
+
+const publishTransitionEvents = async ({
+  transition,
+  amount,
+  fromAccountObj,
+  toAccountObj,
+  senderFallback,
+}) => {
+  // The database transaction is already committed. Messaging failures must not
+  // turn a successful transfer into an apparent failure that clients may retry.
   try {
-    const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
-    if (!fromAccount || !toAccount || !amount || !idempotencyKey) {
-      return res.status(400).json({
-        message: "All fields are required",
-      });
-    }
-
-    if (fromAccount === toAccount) {
-      return res.status(400).json({
-        message: "Source and destination accounts cannot be the same",
-      });
-    }
-
-    const fromAccountObj = await Account.findById(fromAccount);
-    if (!fromAccountObj) {
-      return res.status(400).json({
-        message: "Source account does not exist",
-      });
-    }
-
-    let searchToId = toAccount;
-    // If toAccount is not a valid ObjectId, try finding by accountNumber
-    if (!mongoose.Types.ObjectId.isValid(toAccount)) {
-      const account = await Account.findOne({
-        accountNumber: String(toAccount),
-      });
-      if (!account) {
-        return res.status(404).json({
-          message:
-            "Recipient account not found with the provided account number",
-        });
-      }
-      searchToId = account._id;
-    }
-
-    const toAccountObj = await Account.findById(searchToId);
-    if (!toAccountObj) {
-      return res.status(400).json({
-        message: "Invalid account ID. Recipient does not exist.",
-      });
-    }
-
-    // Validation
-    const isTransactionAlreadyExist = await Transition.findOne({
-      idempotencyKey,
-    });
-    if (isTransactionAlreadyExist) {
-      const statuses = ["completed", "pending", "failed"];
-      if (statuses.includes(isTransactionAlreadyExist.status)) {
-        return res.status(400).json({
-          message: `Transition rejected: Already ${isTransactionAlreadyExist.status}`,
-          transition: isTransactionAlreadyExist,
-        });
-      }
-    }
-
-    // Check Status
-    if (
-      fromAccountObj.status !== "active" ||
-      toAccountObj.status !== "active"
-    ) {
-      return res.status(400).json({
-        message: "Transition rejected: Account is not active",
-      });
-    }
-
-    // Calculate sender balance from ledger (sum of credits - sum of debits)
-    const ledgerEntries = await Ledger.find({ accountId: fromAccount });
-    const balance = ledgerEntries.reduce((acc, entry) => {
-      return entry.type === "credit" ? acc + entry.amount : acc - entry.amount;
-    }, 0);
-
-    if (balance < amount) {
-      return res.status(400).json({
-        message: "Insufficient amount. Please check your balance.",
-        currentBalance: balance,
-      });
-    }
-
-    // create Transition
-    // First create transition
-    const transition = await Transition.create({
-      fromAccount,
-      toAccount: searchToId,
-      amount,
-      idempotencyKey,
-      status: "pending",
-    });
-
-    // Second create ledger entry for debit
-    await Ledger.create({
-      accountId: fromAccount,
-      amount: amount,
-      transitionId: transition._id,
-      type: "debit",
-    });
-
-    // Simulate clearance
-    await new Promise((resolve) => setTimeout(resolve, 15 * 1000));
-
-    // Third create ledger entry for credit
-    await Ledger.create({
-      accountId: searchToId,
-      amount: amount,
-      transitionId: transition._id,
-      type: "credit",
-    });
-
-    // Update status
-    await Transition.findOneAndUpdate(
-      { _id: transition._id },
-      { status: "completed" },
-    );
-
     await publishToQueue("transition.completed", {
       fromAccount: fromAccountObj._id,
       toAccount: toAccountObj._id,
       amount,
       transitionId: transition._id,
     });
+  } catch (error) {
+    console.error("Unable to publish transition.completed:", error);
+  }
 
+  try {
     await publishNotificationEvents({
       transition,
+      amount,
+      fromAccountObj,
+      toAccountObj,
+      senderFallback,
+    });
+  } catch (error) {
+    console.error("Unable to publish transition notification:", error);
+  }
+};
+
+export const createTransition = async (req, res) => {
+  const { fromAccount, toAccount, idempotencyKey } = req.body;
+  const amount = Number(req.body.amount);
+
+  if (!fromAccount || !toAccount || !idempotencyKey || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({
+      message: "Valid source, destination, positive amount, and idempotency key are required",
+    });
+  }
+  if (String(fromAccount) === String(toAccount)) {
+    return res.status(400).json({ message: "Source and destination accounts cannot be the same" });
+  }
+  if (typeof idempotencyKey !== "string" || idempotencyKey.trim().length < 8 || idempotencyKey.length > 128) {
+    return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
+  }
+
+  const sourceForReplay = await getAccountByReference(fromAccount);
+  const recipientForReplay = await getAccountByReference(toAccount);
+  const existing = await replayIdempotentRequest(
+    idempotencyKey.trim(),
+    sourceForReplay?._id ?? fromAccount,
+    recipientForReplay?._id ?? toAccount,
+    amount,
+    res,
+  );
+  if (existing) return;
+
+  const session = await mongoose.startSession();
+  let completedTransition;
+  let fromAccountObj;
+  let toAccountObj;
+
+  try {
+    await session.withTransaction(async () => {
+      fromAccountObj = await getAccountByReference(fromAccount, session);
+      toAccountObj = await getAccountByReference(toAccount, session);
+
+      if (!fromAccountObj) {
+        const error = new Error("Source account not found");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (!toAccountObj) {
+        const error = new Error("Recipient account not found");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (String(fromAccountObj.owner) !== String(req.user?.id)) {
+        const error = new Error("You are not allowed to transfer from this account");
+        error.statusCode = 403;
+        throw error;
+      }
+      if (fromAccountObj.status !== "active" || toAccountObj.status !== "active") {
+        const error = new Error("Both accounts must be active");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // Touch the source account inside the transaction. This creates a write
+      // conflict for concurrent transfers from the same account, so two requests
+      // cannot both validate against the same ledger snapshot.
+      await Account.updateOne(
+        { _id: fromAccountObj._id },
+        { $inc: { __v: 1 } },
+        { session },
+      );
+
+      const balance = await getLedgerBalance(fromAccountObj._id, session);
+      if (balance < amount) {
+        const error = new Error("Insufficient funds");
+        error.statusCode = 400;
+        error.currentBalance = balance;
+        throw error;
+      }
+
+      const transition = new Transition({
+        fromAccount: fromAccountObj._id,
+        toAccount: toAccountObj._id,
+        amount,
+        idempotencyKey: idempotencyKey.trim(),
+        status: "pending",
+      });
+      await transition.save({ session });
+
+      await Ledger.create(
+        [
+          { accountId: String(fromAccountObj._id), amount, transitionId: transition._id, type: "debit" },
+          { accountId: String(toAccountObj._id), amount, transitionId: transition._id, type: "credit" },
+        ],
+        { session },
+      );
+
+      transition.status = "completed";
+      await transition.save({ session });
+      completedTransition = transition;
+    });
+
+    await publishTransitionEvents({
+      transition: completedTransition,
       amount,
       fromAccountObj,
       toAccountObj,
@@ -142,18 +192,33 @@ export const createTransition = async (req, res) => {
 
     return res.status(201).json({
       message: "Transition created successfully",
-      transition,
+      transition: completedTransition,
     });
   } catch (error) {
-    if (error.name === "CastError") {
-      return res.status(400).json({
-        message: "Invalid account ID format. Recipient not found.",
-      });
+    if (error?.code === 11000) {
+      const existingTransition = await Transition.findOne({ idempotencyKey: idempotencyKey.trim() });
+      if (
+        existingTransition &&
+        String(existingTransition.fromAccount) === String(fromAccountObj?._id ?? fromAccount) &&
+        String(existingTransition.toAccount) === String(toAccountObj?._id ?? toAccount) &&
+        Number(existingTransition.amount) === amount &&
+        existingTransition.status === "completed"
+      ) {
+        return res.status(200).json({
+          message: "Transition already completed",
+          transition: existingTransition,
+          replayed: true,
+        });
+      }
+      return res.status(409).json({ message: "Idempotency key conflict" });
     }
     console.error("Transition Error:", error);
-    return res.status(500).json({
-      message: "Internal server error during transition",
+    return res.status(error.statusCode || 500).json({
+      message: error.message || "Internal server error during transition",
+      ...(error.currentBalance !== undefined ? { currentBalance: error.currentBalance } : {}),
     });
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -161,21 +226,14 @@ export const getTransitions = async (req, res) => {
   try {
     const { accountId } = req.params;
     if (!accountId) {
-      return res.status(400).json({
-        message: "Account ID or Number is required",
-      });
+      return res.status(400).json({ message: "Account ID or Number is required" });
     }
 
     let searchId = accountId;
-    // If accountId is not a valid ObjectId, try finding by accountNumber
     if (!mongoose.Types.ObjectId.isValid(accountId)) {
-      const account = await Account.findOne({
-        accountNumber: String(accountId),
-      });
+      const account = await Account.findOne({ accountNumber: String(accountId) });
       if (!account) {
-        return res.status(404).json({
-          message: "Account not found with the provided account number",
-        });
+        return res.status(404).json({ message: "Account not found with the provided account number" });
       }
       searchId = account._id;
     }
@@ -187,87 +245,86 @@ export const getTransitions = async (req, res) => {
       .limit(10)
       .populate("fromAccount toAccount", "accountNumber status");
 
-    return res.status(200).json({
-      transitions,
-    });
+    return res.status(200).json({ transitions });
   } catch (error) {
-    return res.status(500).json({
-      message: "Internal server error",
-    });
+    console.error("Get transitions error:", error);
+    return res.status(500).json({ message: "Internal server error" });
   }
 };
 
 export const generateInitialFunds = async (req, res) => {
+  const { toAccount, idempotencyKey } = req.body;
+  const amount = Number(req.body.amount);
+
+  if (!toAccount || !idempotencyKey || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({
+      message: "Valid target account, positive amount, and idempotency key are required",
+    });
+  }
+  if (typeof idempotencyKey !== "string" || idempotencyKey.trim().length < 8 || idempotencyKey.length > 128) {
+    return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
+  }
+
+  const sourceAccountForReplay = await Account.findOne({ owner: req.user?.id });
+  const targetAccountForReplay = await getAccountByReference(toAccount);
+  const existing = await replayIdempotentRequest(
+    idempotencyKey.trim(),
+    sourceAccountForReplay?._id ?? req.user?.id,
+    targetAccountForReplay?._id ?? toAccount,
+    amount,
+    res,
+  );
+  if (existing) return;
+
+  const session = await mongoose.startSession();
+  let completedTransition;
+  let fromUserAccount;
+  let toUserAccount;
+
   try {
-    const { toAccount, amount, idempotencyKey } = req.body;
-    if (!toAccount || !amount || !idempotencyKey) {
-      return res.status(400).json({
-        message: "All fields are required (toAccount, amount, idempotencyKey)",
+    await session.withTransaction(async () => {
+      toUserAccount = await getAccountByReference(toAccount, session);
+      fromUserAccount = await Account.findOne({ owner: req.user.id }).session(session);
+
+      if (!toUserAccount || !fromUserAccount) {
+        const error = new Error("System or target account does not exist");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (fromUserAccount.status !== "active" || toUserAccount.status !== "active") {
+        const error = new Error("Both accounts must be active");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      await Account.updateOne(
+        { _id: fromUserAccount._id },
+        { $inc: { __v: 1 } },
+        { session },
+      );
+
+      const transition = new Transition({
+        fromAccount: fromUserAccount._id,
+        toAccount: toUserAccount._id,
+        amount,
+        idempotencyKey: idempotencyKey.trim(),
+        status: "pending",
       });
-    }
-
-    let toUserAccount;
-    // Check if toAccount is a valid ObjectId, otherwise treat it as an accountNumber
-    if (mongoose.Types.ObjectId.isValid(toAccount)) {
-      toUserAccount = await Account.findById(toAccount);
-    }
-
-    if (!toUserAccount) {
-      toUserAccount = await Account.findOne({
-        accountNumber: String(toAccount),
-      });
-    }
-
-    if (!toUserAccount) {
-      return res.status(400).json({
-        message:
-          "Target account does not exist. Please check the account ID or number.",
-      });
-    }
-
-    const fromUserAccount = await Account.findOne({ owner: req.user.id });
-    if (!fromUserAccount) {
-      return res.status(400).json({
-        message: "System account does not exist",
-      });
-    }
-
-    const transition = await Transition.create({
-      fromAccount: fromUserAccount._id,
-      toAccount: toUserAccount._id,
-      amount: amount,
-      idempotencyKey: idempotencyKey,
-      status: "pending",
+      await transition.save({ session });
+      await Ledger.create(
+        [
+          { accountId: String(fromUserAccount._id), amount, transitionId: transition._id, type: "debit" },
+          { accountId: String(toUserAccount._id), amount, transitionId: transition._id, type: "credit" },
+        ],
+        { session },
+      );
+      transition.status = "completed";
+      await transition.save({ session });
+      completedTransition = transition;
     });
 
-    await Ledger.create({
-      accountId: fromUserAccount._id,
-      amount: amount,
-      transitionId: transition._id,
-      type: "debit",
-    });
-
-    await Ledger.create({
-      accountId: toUserAccount._id,
-      amount: amount,
-      transitionId: transition._id,
-      type: "credit",
-    });
-
-    await Transition.findOneAndUpdate(
-      { _id: transition._id },
-      { status: "completed" },
-    );
-
-    await publishToQueue("transition.completed", {
-      fromAccount: fromUserAccount._id,
-      toAccount: toUserAccount._id,
-      amount,
-      transitionId: transition._id,
-    });
-
-    await publishNotificationEvents({
-      transition,
+    await publishTransitionEvents({
+      transition: completedTransition,
       amount,
       fromAccountObj: fromUserAccount,
       toAccountObj: toUserAccount,
@@ -280,12 +337,14 @@ export const generateInitialFunds = async (req, res) => {
 
     return res.status(201).json({
       message: "Initial funds generated successfully",
-      transition,
+      transition: completedTransition,
     });
   } catch (error) {
     console.error("Fund Generation Error:", error);
-    return res.status(500).json({
-      message: "Internal server error during fund generation",
+    return res.status(error.statusCode || 500).json({
+      message: error.message || "Internal server error during fund generation",
     });
+  } finally {
+    await session.endSession();
   }
 };

@@ -43,7 +43,7 @@ function renderEvents() {
     const marker = started ? "" : failed ? "error" : "success";
     const label = started ? "STARTED" : event.statusCode ? String(event.statusCode) : "EVENT";
     const detail = [event.method, event.path, event.detail, event.durationMs == null ? "" : event.durationMs + " ms", event.requestId ? "ID " + event.requestId.slice(0, 8) : ""].filter(Boolean).join(" · ");
-    return `<div class="event"><time class="event-time">${time(event.timestamp)}</time><span class="event-marker ${marker}"></span><div><div class="event-title">${serviceNames[event.service] || event.service} <span style="color:#7d8ea6;font-weight:400">/ ${event.event}</span></div><div class="event-detail">${escapeHtml(detail)}</div></div><span class="event-badge">${label}</span></div>`;
+    return `<div class="event"><time class="event-time">${time(event.timestamp)}</time><span class="event-marker ${marker}"></span><div><div class="event-title">${serviceNames[event.service] || event.service} <span style="color:#7d8ea6;font-weight:400">/ ${escapeHtml(event.event)}</span></div><div class="event-detail">${escapeHtml(detail)}</div></div><span class="event-badge">${label}</span></div>`;
   }).join("") : '<div class="empty">Waiting for service activity… Make a request in NeuroBank to see it here.</div>';
 }
 function escapeHtml(value) {
@@ -53,7 +53,7 @@ async function loadHistory() {
   try {
     const response = await fetch(API + "/api/events");
     const data = await response.json();
-    [...data.events].reverse().forEach(addEvent);
+    data.events.forEach(addEvent);
   } catch {}
 }
 function connectStream() {

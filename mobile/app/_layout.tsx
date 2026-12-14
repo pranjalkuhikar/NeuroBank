@@ -10,6 +10,7 @@ import "react-native-reanimated";
 import { Provider } from "react-redux";
 import { store } from "../store";
 import "../global.css";
+import { ThemePreferencesProvider } from "../context/ThemePreferences";
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
@@ -17,6 +18,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <Provider store={store}>
+        <ThemePreferencesProvider>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
@@ -24,6 +26,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
         </Stack>
         <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+        </ThemePreferencesProvider>
       </Provider>
     </ThemeProvider>
   );

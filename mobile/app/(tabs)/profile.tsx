@@ -15,7 +15,7 @@ import {
   CheckCircle,
   ChevronRight,
 } from "lucide-react-native";
-import { useColorScheme } from "nativewind";
+import { useThemePreferences, MOBILE_ACCENTS } from "../../context/ThemePreferences";
 import {
   useProfileQuery,
   useLogoutMutation,
@@ -27,7 +27,7 @@ import { useDispatch } from "react-redux";
 import { router } from "expo-router";
 
 const Profile = () => {
-  const { colorScheme, setColorScheme } = useColorScheme();
+  const { colorScheme, setMode, accent, setAccent, accentColor } = useThemePreferences();
   const dispatch = useDispatch();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
@@ -155,7 +155,7 @@ const Profile = () => {
           </View>
           <Pressable
             onPress={() =>
-              setColorScheme(colorScheme === "dark" ? "light" : "dark")
+              setMode(colorScheme === "dark" ? "light" : "dark")
             }
             className={`w-12 h-6 rounded-full relative p-1 cursor-pointer transition-colors ${colorScheme === "dark" ? "bg-indigo-600" : "bg-gray-200"}`}
           >
@@ -164,6 +164,20 @@ const Profile = () => {
             ></View>
           </Pressable>
         </View>
+      </View>
+      <View className="bg-white dark:bg-[#0f1221] rounded-[28px] border border-gray-200 dark:border-white/5 p-6 mb-8">
+        <Text className="text-xl font-semibold dark:text-white mb-2">Color theme</Text>
+        <Text className="text-sm text-gray-500 dark:text-gray-400 mb-5">Choose your app accent color. Your choice is saved on this device.</Text>
+        <View className="flex-row justify-between gap-3">
+          {Object.entries(MOBILE_ACCENTS).map(([key, palette]) => (
+            <Pressable key={key} onPress={() => setAccent(key)} accessibilityRole="button" accessibilityLabel={palette.label + " accent"} accessibilityState={{ selected: accent === key }}
+              className="w-11 h-11 rounded-full items-center justify-center" style={{ backgroundColor: palette.color, borderWidth: accent === key ? 3 : 0, borderColor: colorScheme === "dark" ? "#ffffff" : "#111827" }}>
+              {accent === key ? <CheckCircle color="#ffffff" size={19} /> : null}
+            </Pressable>
+          ))}
+        </View>
+        <Text className="text-xs text-gray-500 dark:text-gray-400 mt-3">Selected: {MOBILE_ACCENTS[accent].label}</Text>
+        <View className="h-1 rounded-full mt-4" style={{ backgroundColor: accentColor }} />
       </View>
       {/* Logout */}
       <Pressable

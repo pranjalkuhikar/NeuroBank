@@ -62,7 +62,7 @@ const Dashboard = () => {
 
   if (isAccountLoading || isHistoryLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#050714]">
+      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#0a1411]">
         <Loader2 size={40} color="#3b82f6" />
       </View>
     );
@@ -71,7 +71,7 @@ const Dashboard = () => {
   // State 1: No Account Found (404)
   if ((accountError as any)?.status === 404 || !accountData?.account) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#050714] p-6">
+      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#0a1411] p-6">
         <View className="w-32 h-32 bg-blue-100 dark:bg-blue-900/30 rounded-full items-center justify-center mb-8">
           <Activity size={48} color="#3b82f6" />
         </View>
@@ -86,7 +86,7 @@ const Dashboard = () => {
           onPress={handleCreateAccount}
           disabled={isCreating}
           className={`w-full py-5 rounded-2xl flex-row items-center justify-center shadow-sm ${
-            isCreating ? "bg-gray-400" : "bg-blue-600"
+            isCreating ? "bg-gray-400" : "bg-[#159b7c]"
           }`}
         >
           {isCreating ? (
@@ -108,7 +108,7 @@ const Dashboard = () => {
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f8fafc] dark:bg-[#050714]"
+      className="flex-1 bg-[#f8fafc] dark:bg-[#0a1411]"
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -117,7 +117,7 @@ const Dashboard = () => {
       {/* Header */}
       <View className="flex-row items-center justify-between px-6 pt-16 pb-6">
         <View className="flex-row items-center gap-4">
-          <View className="w-12 h-12 rounded-full bg-blue-600 items-center justify-center shadow-sm">
+          <View className="w-12 h-12 rounded-full bg-[#159b7c] items-center justify-center shadow-sm">
             <Text className="text-white font-black text-xl">
               {firstName.charAt(0).toUpperCase()}
             </Text>
@@ -217,7 +217,7 @@ const Dashboard = () => {
             Recent Activity
           </Text>
           <Pressable onPress={() => router.push("/(tabs)/history")}>
-            <Text className="text-sm font-bold text-blue-600">See All</Text>
+            <Text className="text-sm font-bold text-[#13866e]">See All</Text>
           </Pressable>
         </View>
 

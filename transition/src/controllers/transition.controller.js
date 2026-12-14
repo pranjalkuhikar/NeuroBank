@@ -97,10 +97,12 @@ export const createTransition = async (req, res) => {
     return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
   }
 
+  const sourceForReplay = await getAccountByReference(fromAccount);
+  const recipientForReplay = await getAccountByReference(toAccount);
   const existing = await replayIdempotentRequest(
     idempotencyKey.trim(),
-    fromAccount,
-    toAccount,
+    sourceForReplay?._id ?? fromAccount,
+    recipientForReplay?._id ?? toAccount,
     amount,
     res,
   );
@@ -264,10 +266,11 @@ export const generateInitialFunds = async (req, res) => {
   }
 
   const sourceAccountForReplay = await Account.findOne({ owner: req.user?.id });
+  const targetAccountForReplay = await getAccountByReference(toAccount);
   const existing = await replayIdempotentRequest(
     idempotencyKey.trim(),
     sourceAccountForReplay?._id ?? req.user?.id,
-    toAccount,
+    targetAccountForReplay?._id ?? toAccount,
     amount,
     res,
   );

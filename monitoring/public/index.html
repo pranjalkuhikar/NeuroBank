@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>NeuroBank · Live Operations</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">N</div><div><strong>NeuroBank</strong><span>OPERATIONS CENTER</span></div></div>
+      <div class="nav-label">MONITORING</div>
+      <a class="nav active" href="#"><span>◈</span> Live overview</a>
+      <a class="nav" href="#timeline"><span>≋</span> Request activity</a>
+      <div class="sidebar-bottom"><span class="pulse"></span><span>Monitoring collector connected</span><small>LOCAL DEVELOPMENT</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">SYSTEM / OBSERVABILITY</div><h1>Live operations</h1><p>See your services, requests and system activity in one place.</p></div><div class="top-actions"><span class="live-pill"><i></i> LIVE UPDATES</span><span id="clock" class="clock">--:--:--</span></div></header>
+      <section class="stats">
+        <article class="stat-card"><span>Services online</span><strong id="onlineCount">—</strong><small id="serviceCount">Checking services</small></article>
+        <article class="stat-card"><span>Requests captured</span><strong id="requestCount">0</strong><small>Since dashboard started</small></article>
+        <article class="stat-card"><span>Failed requests</span><strong id="failedCount">0</strong><small>HTTP errors (4xx / 5xx)</small></article>
+        <article class="stat-card"><span>Last activity</span><strong id="lastActivity">—</strong><small>Most recent event</small></article>
+      </section>
+      <section class="section">
+        <div class="section-head"><div><div class="eyebrow">INFRASTRUCTURE</div><h2>Service health</h2></div><span class="muted" id="checkedAt">Checking…</span></div>
+        <div class="service-grid" id="services"><div class="empty">Checking local service ports…</div></div>
+      </section>
+      <section class="section" id="timeline">
+        <div class="section-head"><div><div class="eyebrow">REAL-TIME TRACE</div><h2>Request activity</h2><p class="sub">Incoming service events appear here as they happen.</p></div><button id="clearBtn" class="ghost">Clear activity</button></div>
+        <div class="trace-layout"><div class="trace-main"><div class="trace-head"><span>EVENT STREAM</span><span id="streamStatus" class="stream-status">CONNECTING</span></div><div id="events" class="events"><div class="empty">Waiting for service activity… Make a request in NeuroBank to see it here.</div></div></div><aside class="trace-info"><div class="eyebrow">HOW TO READ THIS</div><h3>Follow every step</h3><p>Each event shows which service handled a request, the endpoint, result and response time.</p><div class="legend"><span class="dot green"></span> Successful request</div><div class="legend"><span class="dot red"></span> Failed request</div><div class="legend"><span class="dot blue"></span> Request started</div><div class="note">This first version tracks service-level HTTP events. End-to-end request IDs across internal calls and queue consumers will be added in the next integration step.</div></aside></div>
+      </section>
+      <footer>NeuroBank Monitoring · Separate from the banking application</footer>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

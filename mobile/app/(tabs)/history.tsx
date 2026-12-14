@@ -34,7 +34,7 @@ const History = () => {
       accountId ? refetchHistory() : Promise.resolve(),
     ]);
     setRefreshing(false);
-  }, [accountId]);
+  }, [accountId, refetchAccount, refetchHistory]);
   const transactions = historyData?.transitions || [];
   if (isAccountLoading || isHistoryLoading) {
     return (

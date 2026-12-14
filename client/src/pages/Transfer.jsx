@@ -110,7 +110,7 @@ const Transfer = ({ onMenuClick }) => {
     return (
       <div
         className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-bold
-        ${step === stepNum ? "border-blue-500 text-blue-500" : "border-gray-400 text-gray-400"}`}
+        ${step === stepNum ? "border-[#20a883] text-[#13866e]" : "border-gray-400 text-gray-400"}`}
       >
         {stepNum}
       </div>
@@ -119,8 +119,8 @@ const Transfer = ({ onMenuClick }) => {
 
   if (isAccountLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
+        <Loader2 className="w-8 h-8 text-[#13866e] animate-spin" />
       </div>
     );
   }
@@ -130,9 +130,9 @@ const Transfer = ({ onMenuClick }) => {
   return (
     <div className="flex-1 flex overflow-hidden bg-white dark:bg-[#0a0c14]">
       {/* Sidebar - Recent Activity/Payees */}
-      <div className="hidden lg:flex w-80 flex-col border-r border-gray-100 dark:border-white/5 bg-gray-50/30 dark:bg-[#0c0f1a]/50 backdrop-blur-xl p-6">
+      <div className="hidden lg:flex w-80 flex-col border-r border-gray-100 dark:border-white/5 bg-gray-50/30 dark:bg-[#0a1411]/50 backdrop-blur-xl p-6">
         <div className="flex items-center gap-2 mb-8">
-          <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
+          <div className="p-2 rounded-xl bg-[#c9eadb]0/10 text-[#13866e]">
             <History className="w-5 h-5" />
           </div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -207,11 +207,11 @@ const Transfer = ({ onMenuClick }) => {
               <div className="flex items-center gap-4 mb-2">
                 <button
                   onClick={onMenuClick}
-                  className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-white dark:bg-[#151828] border border-gray-200 dark:border-[#232738]"
+                  className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638]"
                 >
                   <Menu className="w-5 h-5" />
                 </button>
-                <div className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 text-[10px] font-bold uppercase tracking-wider">
+                <div className="px-3 py-1 rounded-full bg-[#c9eadb]0/10 text-[#13866e] text-[10px] font-bold uppercase tracking-wider">
                   Transfer Money
                 </div>
               </div>
@@ -242,11 +242,11 @@ const Transfer = ({ onMenuClick }) => {
                 {/* Source Account Card */}
                 <div className="relative group perspective-1000">
                   <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-[2.5rem] blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
-                  <div className="relative bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-8 overflow-hidden h-full">
-                    <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20"></div>
+                  <div className="relative bg-white dark:bg-[#0a1411] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-8 overflow-hidden h-full">
+                    <div className="absolute top-0 right-0 w-40 h-40 bg-[#c9eadb]0/5 rounded-full blur-3xl -mr-20 -mt-20"></div>
 
                     <div className="flex items-center justify-between mb-8">
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">
+                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#13866e]">
                         Source Account
                       </span>
                       <CreditCard className="w-5 h-5 text-gray-400" />
@@ -286,7 +286,7 @@ const Transfer = ({ onMenuClick }) => {
                 </div>
 
                 {/* Recipient Input */}
-                <div className="bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-8 shadow-sm">
+                <div className="bg-white dark:bg-[#0a1411] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-8 shadow-sm">
                   <div className="flex items-center gap-3 mb-8">
                     <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
                       <User className="w-5 h-5" />
@@ -298,7 +298,7 @@ const Transfer = ({ onMenuClick }) => {
 
                   <div className="space-y-6">
                     <div className="group">
-                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block px-1 group-focus-within:text-blue-500 transition-colors">
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block px-1 group-focus-within:text-[#13866e] transition-colors">
                         Recipient Name
                       </label>
                       <input
@@ -315,11 +315,11 @@ const Transfer = ({ onMenuClick }) => {
                       />
                     </div>
                     <div className="group">
-                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block px-1 group-focus-within:text-blue-500 transition-colors">
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block px-1 group-focus-within:text-[#13866e] transition-colors">
                         Account Number
                       </label>
                       <div className="relative">
-                        <Building2 className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                        <Building2 className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-[#13866e] transition-colors" />
                         <input
                           type="text"
                           placeholder="Enter account number"
@@ -339,7 +339,7 @@ const Transfer = ({ onMenuClick }) => {
               </div>
 
               {/* Amount Selection */}
-              <div className="bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-10 shadow-sm relative overflow-hidden">
+              <div className="bg-white dark:bg-[#0a1411] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-10 shadow-sm relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-end">
@@ -370,7 +370,7 @@ const Transfer = ({ onMenuClick }) => {
                           onClick={() =>
                             setFormData({ ...formData, amount: val.toString() })
                           }
-                          className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-white/5 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:bg-blue-500 hover:text-white transition-all"
+                          className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-white/5 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:bg-[#117c64] hover:text-white transition-all"
                         >
                           +{val}
                         </button>
@@ -403,7 +403,7 @@ const Transfer = ({ onMenuClick }) => {
                 >
                   <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-500"></div>
                   Review Transaction
-                  <div className="w-10 h-10 rounded-2xl bg-white/10 dark:bg-black/5 flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-all">
+                  <div className="w-10 h-10 rounded-2xl bg-white/10 dark:bg-black/5 flex items-center justify-center group-hover:bg-[#117c64] group-hover:text-white transition-all">
                     <ArrowRight className="w-5 h-5" />
                   </div>
                 </button>
@@ -414,8 +414,8 @@ const Transfer = ({ onMenuClick }) => {
           {step === 2 && (
             <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in zoom-in-95 duration-700">
               <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-[3rem] blur opacity-20 transition duration-1000 group-hover:opacity-40"></div>
-                <div className="relative bg-white dark:bg-[#0c0f1a] rounded-[3rem] border border-gray-100 dark:border-white/5 overflow-hidden shadow-2xl">
+                <div className="absolute -inset-1 bg-gradient-to-r from-[#159b7c] to-[#0f5f4c] rounded-[3rem] blur opacity-20 transition duration-1000 group-hover:opacity-40"></div>
+                <div className="relative bg-white dark:bg-[#0a1411] rounded-[3rem] border border-gray-100 dark:border-white/5 overflow-hidden shadow-2xl">
                   <div className="p-10 border-b border-gray-100 dark:border-white/5 bg-gray-50/30 dark:bg-white/5">
                     <h3 className="text-center text-xl font-black text-gray-900 dark:text-white">
                       Review Transaction
@@ -483,7 +483,7 @@ const Transfer = ({ onMenuClick }) => {
                       <button
                         onClick={handleConfirmTransfer}
                         disabled={isTransitioning}
-                        className="flex-[2] relative overflow-hidden py-6 rounded-2xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 transition-all transform hover:translate-y-[-2px] active:scale-95 flex items-center justify-center gap-3"
+                        className="flex-[2] relative overflow-hidden py-6 rounded-2xl bg-[#159b7c] hover:bg-[#117c64] disabled:opacity-50 text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 transition-all transform hover:translate-y-[-2px] active:scale-95 flex items-center justify-center gap-3"
                       >
                         {isTransitioning ? (
                           <Loader2 className="w-5 h-5 animate-spin" />
@@ -526,13 +526,13 @@ const Transfer = ({ onMenuClick }) => {
                 .
               </p>
 
-              <div className="bg-white dark:bg-[#0c0f1a] rounded-[2.5rem] border-2 border-dashed border-gray-100 dark:border-white/10 p-8 mb-12 shadow-sm">
+              <div className="bg-white dark:bg-[#0a1411] rounded-[2.5rem] border-2 border-dashed border-gray-100 dark:border-white/10 p-8 mb-12 shadow-sm">
                 <div className="flex flex-col gap-4">
                   <div className="flex justify-between items-center">
                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
                       Transaction Reference
                     </span>
-                    <span className="text-xs font-black text-blue-500 font-mono truncate max-w-[200px]">
+                    <span className="text-xs font-black text-[#13866e] font-mono truncate max-w-[200px]">
                       #{transitionResponse?.transition?._id}
                     </span>
                   </div>

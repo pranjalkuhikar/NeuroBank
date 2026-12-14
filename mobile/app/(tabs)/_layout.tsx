@@ -1,12 +1,10 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs, Redirect } from "expo-router";
-import { useColorScheme } from "nativewind";
 import { useProfileQuery } from "../../services/auth.api.js";
 import { useThemePreferences } from "../../context/ThemePreferences";
 import { View, Text } from "react-native";
 
 export default function TabLayout() {
-  const { colorScheme } = useColorScheme();
   const { accentColor } = useThemePreferences();
 
   const {

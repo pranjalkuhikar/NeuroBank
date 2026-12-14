@@ -34,14 +34,14 @@ const History = () => {
       accountId ? refetchHistory() : Promise.resolve(),
     ]);
     setRefreshing(false);
-  }, [accountId, refetchAccount, refetchHistory]);
+  }, [accountId]);
   const transactions = historyData?.transitions || [];
   if (isAccountLoading || isHistoryLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-[#0c0f1a]">
+      <View className="flex-1 items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
         <View className="relative">
-          <View className="absolute inset-0 bg-blue-500/20 rounded-full"></View>
-          <Loader2 className="w-10 h-10 text-blue-600" />
+          <View className="absolute inset-0 bg-[#20a883]/20 rounded-full"></View>
+          <Loader2 className="w-10 h-10 text-[#13866e]" />
         </View>
       </View>
     );
@@ -62,7 +62,7 @@ const History = () => {
         </Text>
       </View>
       {/* History List Card */}
-      <View className="bg-white dark:bg-[#0f1221] rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm mt-4 overflow-hidden w-full mb-8">
+      <View className="bg-white dark:bg-[#13251e] rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm mt-4 overflow-hidden w-full mb-8">
         {/* Table Header */}
         <View className="flex-row justify-between items-center px-6 py-5 border-b border-gray-100 dark:border-white/5">
           <Text className="text-gray-400 font-bold text-[10px] tracking-widest uppercase w-1/3">

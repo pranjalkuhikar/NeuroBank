@@ -4,16 +4,14 @@
 
 @layer base {
   :root {
-    --color-primary: 59 130 246;
-    --color-background: 249 250 251;
-    --color-text: 17 24 39;
+    --color-primary: 32 168 131;
+    --color-background: 241 247 244;
+    --color-text: 18 37 29;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --color-primary: 96 165 250;
-      --color-background: 12 15 26;
-      --color-text: 255 255 255;
-    }
+  .dark {
+    --color-primary: 112 215 181;
+    --color-background: 10 20 17;
+    --color-text: 239 250 244;
   }
 }

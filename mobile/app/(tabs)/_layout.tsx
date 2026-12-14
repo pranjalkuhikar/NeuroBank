@@ -30,11 +30,11 @@ export default function TabLayout() {
     return <Redirect href="/login" />;
   }
 
-  const activeColor = colorScheme === "dark" ? "#ffffffff" : "#3b82f6";
+  const activeColor = "#20a883";
 
   return (
     <Tabs
-      screenOptions={{ tabBarActiveTintColor: activeColor, headerShown: false }}
+      screenOptions={{ tabBarActiveTintColor: activeColor, headerShown: false, tabBarStyle: { backgroundColor: colorScheme === "dark" ? "#13251e" : "#e5f4ec", borderTopColor: colorScheme === "dark" ? "#284638" : "#cce7d9" }, tabBarInactiveTintColor: colorScheme === "dark" ? "#a4c0b1" : "#668074" }}
     >
       <Tabs.Screen
         name="dashboard"

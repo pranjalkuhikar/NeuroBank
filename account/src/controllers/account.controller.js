@@ -43,9 +43,10 @@ export const createAccount = async (req, res) => {
     });
     return res.status(201).json({ message: "Account Created", account });
   } catch (error) {
-    return res.status(500).json({
-      message: error.message,
-    });
+    if (error?.code === 11000) {
+      return res.status(409).json({ message: "An account of this type already exists" });
+    }
+    return res.status(500).json({ message: error.message });
   }
 };
 

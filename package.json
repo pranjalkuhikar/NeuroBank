@@ -4,7 +4,7 @@
   "private": true,
   "description": "Run all NeuroBank services from the repository root",
   "scripts": {
-    "start:all": "concurrently -k -n AUTH,ACCOUNT,TRANSITION,NOTIFICATION,WEB \"npm --prefix auth start\" \"npm --prefix account exec -- node server.js\" \"npm --prefix transition exec -- node server.js\" \"npm --prefix notification start\" \"npm --prefix client run dev\""
+    "start:all": "concurrently -k -n AUTH,ACCOUNT,TRANSITION,NOTIFICATION,WEB \"npm --prefix auth start\" \"npm --prefix account start\" \"npm --prefix transition start\" \"npm --prefix notification start\" \"npm --prefix client run dev\""
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

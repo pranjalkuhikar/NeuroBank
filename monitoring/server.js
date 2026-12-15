@@ -132,12 +132,28 @@ function startTestRun(suiteId, res) {
 
 function parseTapResults(output) {
   const lines = String(output || "").split(/\r?\n/);
-  const nested = lines.filter((line) => /^\s{2,}(?:not ok|ok)\s+\d+\s+-/.test(line));
-  const candidates = nested.length ? nested : lines.filter((line) => /^(?:not ok|ok)\s+\d+\s+-/.test(line));
-  return candidates.map((line) => {
+  const nested = lines.some((line) => /^\s{2,}(?:not ok|ok)\s+\d+\s+-/.test(line));
+  const results = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (nested ? !/^\s{2,}(?:not ok|ok)\s+\d+\s+-/.test(line) : !/^(?:not ok|ok)\s+\d+\s+-/.test(line)) continue;
     const match = line.trim().match(/^(not ok|ok)\s+\d+\s+-\s+(.+?)(?:\s+#\s+(.*))?$/);
-    return match ? { status: match[1] === "ok" ? "passed" : "failed", name: match[2], directive: match[3] || null } : null;
-  }).filter(Boolean);
+    if (!match) continue;
+    const status = match[1] === "ok" ? "passed" : "failed";
+    let details = "";
+    if (status === "failed") {
+      const diagnostic = [];
+      for (let next = index + 1; next < lines.length; next += 1) {
+        const value = lines[next].trim();
+        if (/^(?:not ok|ok)\s+\d+\s+-/.test(value) || /^1\.\.\d+$/.test(value)) break;
+        if (value === "..." && diagnostic.length) break;
+        diagnostic.push(lines[next]);
+      }
+      details = diagnostic.join("\n").trim().slice(0, 5000);
+    }
+    results.push({ status, name: match[2], directive: match[3] || null, details });
+  }
+  return results;
 }
 
 function finishTestRun(run, code) {

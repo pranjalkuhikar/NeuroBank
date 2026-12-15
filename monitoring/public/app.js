@@ -116,11 +116,93 @@ async function loadTestInventory() {
     $("automatedCount").textContent = suites.reduce((total, suite) => total + suite.testCases, 0);
     $("suiteCount").textContent = suites.length;
     $("plannedCount").textContent = planned.length;
-    $("latestRun").textContent = data.latestRun || "Not reported";
-    $("testSuites").innerHTML = suites.map((suite) => `<article class="suite-row"><span class="suite-icon">✓</span><div><div class="suite-name">${escapeHtml(suite.name)}</div><div class="suite-description">${escapeHtml(suite.description)}</div></div><div class="suite-meta"><div class="suite-count">${escapeHtml(suite.testCases)} TEST CASES</div><div class="suite-status">AUTOMATED</div></div></article>`).join("") || '<div class="loading-state">No automated suites have been registered.</div>';
+    $("latestRun").textContent = data.latestRun || "Not run yet";
+    $("testSuites").innerHTML = suites.map((suite) => `
+      <article class="suite-row">
+        <span class="suite-icon">✓</span>
+        <div><div class="suite-name">${escapeHtml(suite.name)}</div><div class="suite-description">${escapeHtml(suite.description)}</div></div>
+        <div class="suite-meta"><div class="suite-count">${escapeHtml(suite.testCases)} TEST CASES</div><button class="suite-run-button" data-suite-id="${escapeHtml(suite.id)}">Run suite →</button></div>
+      </article>`).join("") || '<div class="loading-state">No automated suites have been registered.</div>';
     $("plannedTests").innerHTML = planned.map((item) => `<article class="planned-card"><b>${escapeHtml(item.name)}</b><p>${escapeHtml(item.description)}</p><span>PLANNED · NOT AUTOMATED</span></article>`).join("");
   } catch {
     $("testSuites").innerHTML = '<div class="loading-state">Could not load test inventory.</div>';
+  }
+}
+function renderTestRun(run) {
+  const status = run.status || "unknown";
+  $("testRunStatus").textContent = status.toUpperCase();
+  $("testRunStatus").classList.toggle("down", status === "failed" || status === "interrupted");
+  $("testRunStatus").classList.toggle("neutral", status === "running");
+  $("testRunSummary").textContent = status === "running"
+    ? "Tests are running. This panel will update automatically."
+    : `${status.toUpperCase()} · ${run.passed || 0} passed · ${run.failed || 0} failed · ${run.durationMs == null ? "—" : (run.durationMs / 1000).toFixed(2) + "s"}`;
+  $("testRunOutput").textContent = run.output || (status === "running" ? "Waiting for test output…" : "No output was recorded.");
+}
+async function loadTestHistory() {
+  try {
+    const response = await fetch(API + "/api/test-runs");
+    if (!response.ok) throw new Error("History unavailable");
+    const data = await response.json();
+    const runs = data.runs || [];
+    $("testHistory").innerHTML = runs.length ? runs.map((run) => `
+      <button class="history-row" data-run-id="${escapeHtml(run.id)}">
+        <span class="history-state ${escapeHtml(run.status)}"></span>
+        <span class="history-main"><b>${escapeHtml(run.suiteId === "all" ? "All test suites" : run.suiteId)}</b><small>${escapeHtml(new Date(run.startedAt).toLocaleString())}</small></span>
+        <span class="history-result">${escapeHtml(run.status)}<small>${run.passed || 0} passed · ${run.failed || 0} failed</small></span>
+        <span class="history-duration">${run.durationMs == null ? "—" : (run.durationMs / 1000).toFixed(2) + "s"}</span>
+      </button>`).join("") : '<div class="loading-state">No test runs yet. Start your first run above.</div>';
+    if (runs[0]) $("latestRun").textContent = runs[0].status;
+  } catch {
+    $("testHistory").innerHTML = '<div class="loading-state">Could not load test history.</div>';
+  }
+}
+async function viewTestRun(runId) {
+  const response = await fetch(API + "/api/test-runs/" + encodeURIComponent(runId));
+  if (!response.ok) return;
+  const data = await response.json();
+  renderTestRun(data.run);
+}
+async function runTests(suiteId = "all") {
+  $("runAllTests").disabled = true;
+  $("runAllTests").textContent = "Running…";
+  $("testRunStatus").textContent = "STARTING";
+  try {
+    const response = await fetch(API + "/api/test-runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ suiteId }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not start tests");
+    renderTestRun(data.run);
+    await loadTestHistory();
+    pollTestRun(data.run.id);
+  } catch (error) {
+    $("testRunSummary").textContent = error.message;
+    $("testRunStatus").textContent = "ERROR";
+    $("testRunStatus").classList.add("down");
+    $("runAllTests").disabled = false;
+    $("runAllTests").textContent = "▶ Run all tests";
+  }
+}
+async function pollTestRun(runId) {
+  try {
+    const response = await fetch(API + "/api/test-runs/" + encodeURIComponent(runId));
+    if (!response.ok) throw new Error("Could not read test result");
+    const data = await response.json();
+    renderTestRun(data.run);
+    await loadTestHistory();
+    if (data.run.status === "running") {
+      window.setTimeout(() => pollTestRun(runId), 1200);
+    } else {
+      $("runAllTests").disabled = false;
+      $("runAllTests").textContent = "▶ Run all tests";
+      await loadTestInventory();
+    }
+  } catch (error) {
+    $("testRunSummary").textContent = error.message;
+    $("runAllTests").disabled = false;
+    $("runAllTests").textContent = "▶ Run all tests";
   }
 }
 function updateNavigation() {
@@ -138,6 +220,17 @@ $("copyTestCommand").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(command); $("copyFeedback").textContent = "Command copied. Paste it into your terminal."; }
   catch { $("copyFeedback").textContent = "Copy is unavailable. Select the command above and copy it."; }
 });
+$("runAllTests").addEventListener("click", () => runTests("all"));
+$("testSuites").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-suite-id]");
+  if (button) runTests(button.dataset.suiteId);
+});
+$("testHistory").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-run-id]");
+  if (button) viewTestRun(button.dataset.runId);
+});
+$("refreshTestHistory").addEventListener("click", loadTestHistory);
+
 function tick() { $("clock").textContent = new Date().toLocaleTimeString([], { hour12: false }); }
 tick(); setInterval(tick, 1000);
 window.addEventListener("hashchange", updateNavigation);

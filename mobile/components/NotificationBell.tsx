@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ComponentRef, RefObject } from "react";
 import {
   Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { BlurView } from "expo-blur";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   ArrowDownLeft,
@@ -19,6 +22,7 @@ import { router } from "expo-router";
 
 type NotificationBellProps = {
   transactions: any[];
+  blurTarget: RefObject<ComponentRef<typeof View> | null>;
   accountId?: string;
   userId?: string;
   currency?: string;
@@ -27,6 +31,7 @@ type NotificationBellProps = {
 
 const NotificationBell = ({
   transactions,
+  blurTarget,
   accountId,
   userId,
   currency,
@@ -142,14 +147,33 @@ const NotificationBell = ({
         animationType="fade"
         onRequestClose={() => setIsOpen(false)}
       >
-        <View className="flex-1 items-end justify-start bg-black/40 px-4 pt-20">
+        <View
+          pointerEvents="box-none"
+          className="flex-1 items-center justify-center px-4 py-8"
+        >
+          <BlurView
+            blurTarget={blurTarget}
+            blurMethod="dimezisBlurView"
+            intensity={70}
+            tint={isDark ? "dark" : "light"}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
           <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Close notifications"
-            className="absolute inset-0"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: isDark
+                  ? "rgba(0, 0, 0, 0.12)"
+                  : "rgba(15, 23, 42, 0.08)",
+              },
+            ]}
             onPress={() => setIsOpen(false)}
           />
           <View
-            style={{ maxHeight: windowHeight * 0.7 }}
+            style={{ maxHeight: windowHeight * 0.7, zIndex: 1 }}
             className="w-full overflow-hidden rounded-[26px] border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#111d2d]"
           >
             <View className="flex-row items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">

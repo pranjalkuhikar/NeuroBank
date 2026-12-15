@@ -209,12 +209,18 @@ const History = () => {
               String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
             const otherAccount = isDebit ? tx.toAccount : tx.fromAccount;
             const status = String(tx.status || "unknown").toLowerCase();
-            const statusClass =
+            const statusBackgroundClass =
               status === "completed"
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                ? "bg-emerald-50 dark:bg-emerald-400/10"
                 : status === "pending"
-                  ? "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
-                  : "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300";
+                  ? "bg-amber-50 dark:bg-amber-400/10"
+                  : "bg-red-50 dark:bg-red-400/10";
+            const statusTextClass =
+              status === "completed"
+                ? "text-emerald-700 dark:text-emerald-300"
+                : status === "pending"
+                  ? "text-amber-700 dark:text-amber-300"
+                  : "text-red-700 dark:text-red-300";
             const DirectionIcon = isDebit ? ArrowUpRight : ArrowDownLeft;
             return (
               <View
@@ -260,8 +266,8 @@ const History = () => {
                       {isDebit ? "−" : "+"}
                       {formatMoney(tx.amount)}
                     </Text>
-                    <View className={`mt-1 rounded-full px-2 py-0.5 ${statusClass}`}>
-                      <Text className="text-[9px] font-black uppercase tracking-wider">
+                    <View className={`mt-1 rounded-full px-2 py-0.5 ${statusBackgroundClass}`}>
+                      <Text className={`text-[9px] font-black uppercase tracking-wider ${statusTextClass}`}>
                         {status}
                       </Text>
                     </View>

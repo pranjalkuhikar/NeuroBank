@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl, ActivityIndicator } from "react-native";
+import { BlurTargetView } from "expo-blur";
 import { router } from "expo-router";
 import {
   ArrowDownLeft,
@@ -32,6 +33,7 @@ const money = (amount: number, currency = "INR") =>
 const Dashboard = () => {
   const { colorScheme } = useThemePreferences();
   const isDark = colorScheme === "dark";
+  const blurTarget = React.useRef<React.ComponentRef<typeof View> | null>(null);
   const primaryColor = isDark ? "#bfdbfe" : "#1d4ed8";
   const { data: profile, refetch: refetchProfile } = useProfileQuery({});
   const {
@@ -112,11 +114,12 @@ const Dashboard = () => {
   }
 
   return (
-    <ScrollView
-      className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryColor} />}
-    >
+    <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+      <ScrollView
+        className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
+        contentContainerStyle={{ paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryColor} />}
+      >
       <View className="px-5 pb-2 pt-14">
         <View className="mb-5 flex-row items-center justify-between">
           <View>
@@ -134,6 +137,7 @@ const Dashboard = () => {
           </View>
           <NotificationBell
             transactions={transactions}
+            blurTarget={blurTarget}
             accountId={accountId}
             userId={profile?.user?._id}
             currency={account.currency}
@@ -239,7 +243,8 @@ const Dashboard = () => {
           )}
         </View>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </BlurTargetView>
   );
 };
 

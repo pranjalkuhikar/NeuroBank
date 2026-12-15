@@ -112,11 +112,11 @@ const NotificationBellContent = ({
         aria-expanded={isOpen}
         aria-controls="notification-popover"
         onClick={() => setIsOpen((open) => !open)}
-        className="app-icon-button relative"
+        className="app-icon-button relative overflow-visible"
       >
         <Bell className="h-[18px] w-[18px]" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[9px] font-extrabold leading-none text-white dark:border-[#111d2d]">
+          <span className="absolute -right-1.5 -top-1.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold tabular-nums leading-none text-white ring-2 ring-white shadow-sm dark:ring-[#111d2d]">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

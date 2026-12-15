@@ -33,9 +33,11 @@ describe("Mobile TransactionPinModal", () => {
       unwrap: jest.fn().mockResolvedValue({ hasPin: true }),
     });
 
-    const { getAllByPlaceholderText, getByText, findByText } = await render(
-      <TransactionPinModal visible mode="setup" onSuccess={onSuccess} />,
+    const { getAllByPlaceholderText, getByLabelText, getByText, findByText } = await render(
+      <TransactionPinModal visible mode="setup" allowDismiss onSuccess={onSuccess} />,
     );
+
+    expect(getByLabelText("Close PIN setup")).toBeTruthy();
 
     const inputs = getAllByPlaceholderText("••••");
     await fireEvent.changeText(inputs[0], "1234");

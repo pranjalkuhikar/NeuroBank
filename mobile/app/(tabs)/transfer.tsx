@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import type { ComponentRef } from "react";
+import { BlurTargetView } from "expo-blur";
 import {
   View,
   Text,
@@ -59,6 +61,7 @@ const Transfer = () => {
   });
 
   const dispatch = useDispatch();
+  const blurTarget = useRef<ComponentRef<typeof View> | null>(null);
   const { data: profileData } = useProfileQuery({});
   const hasPin = Boolean(profileData?.user?.hasPin);
 
@@ -222,6 +225,7 @@ const Transfer = () => {
     String(account?.status || "Active").toLowerCase() === "active";
 
   return (
+    <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
@@ -783,12 +787,14 @@ const Transfer = () => {
         visible={showPinSetup}
         mode="setup"
         allowDismiss={false}
+        blurTarget={blurTarget}
         onSuccess={() => {
           setShowPinSetup(false);
           setErrorMsg("");
         }}
       />
     </KeyboardAvoidingView>
+    </BlurTargetView>
   );
 };
 

@@ -129,12 +129,38 @@ const NotificationBell = ({
         }
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(true)}
+        style={{ overflow: "visible" }}
         className="relative h-11 w-11 items-center justify-center rounded-full border border-[#e1e8f2] bg-white dark:border-[#25344a] dark:bg-[#111d2d]"
       >
         <Bell size={19} color={isDark ? "#e5e7eb" : "#334155"} />
         {unreadCount > 0 && (
-          <View className="absolute -right-1 -top-1 min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 dark:border-[#111d2d]">
-            <Text className="text-[9px] font-extrabold leading-3 text-white">
+          <View
+            style={{
+              position: "absolute",
+              top: -4,
+              right: -4,
+              zIndex: 10,
+              minWidth: 18,
+              height: 18,
+              borderRadius: 9,
+              paddingHorizontal: 4,
+              backgroundColor: "#dc2626",
+              borderWidth: 2,
+              borderColor: isDark ? "#111d2d" : "#ffffff",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 10,
+                fontWeight: "800",
+                color: "#ffffff",
+                lineHeight: 12,
+                includeFontPadding: false,
+                textAlign: "center",
+              }}
+            >
               {unreadCount > 9 ? "9+" : unreadCount}
             </Text>
           </View>

@@ -262,6 +262,12 @@ const History = () => {
                         : "NeuroBank account"}
                       {tx.note ? ` · ${tx.note}` : ""}
                     </Text>
+                    <Text
+                      numberOfLines={1}
+                      className="mt-0.5 font-mono text-[10px] font-semibold text-gray-400 dark:text-gray-500"
+                    >
+                      ID: #{tx._id}
+                    </Text>
                   </View>
                   <View className="items-end">
                     <Text className="text-sm font-black text-gray-950 dark:text-white">

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "nativewind";
@@ -37,18 +37,18 @@ export const ThemePreferencesProvider = ({ children }: { children: ReactNode }) 
     return () => { mounted = false; };
   }, [setColorScheme]);
 
-  const setMode = async (mode: ColorMode) => {
+  const setMode = useCallback(async (mode: ColorMode) => {
     if (mode !== "light" && mode !== "dark") return;
     setColorScheme(mode);
     try { await AsyncStorage.setItem("neurobank-theme-mode", mode); }
     catch (error) { console.warn("Unable to save theme mode:", error); }
-  };
+  }, [setColorScheme]);
 
   const value = useMemo(() => ({
     colorScheme,
     setMode,
     ready,
-  }), [colorScheme, ready]);
+  }), [colorScheme, setMode, ready]);
 
   return (
     <ThemePreferencesContext.Provider value={value}>

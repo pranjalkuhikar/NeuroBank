@@ -216,6 +216,9 @@ const History = () => {
                           : "NeuroBank account"}
                         {tx.note ? ` · ${tx.note}` : ""}
                       </span>
+                      <span className="mt-1 block truncate font-mono text-[10px] font-semibold text-gray-400 dark:text-gray-500">
+                        ID: #{tx._id}
+                      </span>
                     </span>
                     <span className="order-3 flex w-full items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400 sm:order-none sm:w-auto sm:flex-col sm:items-start sm:gap-1">
                       <span className="inline-flex items-center gap-1.5">

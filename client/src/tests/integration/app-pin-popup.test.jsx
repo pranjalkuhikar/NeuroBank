@@ -113,6 +113,7 @@ describe("Web PIN popup, Profile PIN status, and History note rendering", () => 
     );
 
     expect(screen.getByText(/Book club/)).toBeInTheDocument();
+    expect(screen.getByText(/ID: #tx1/)).toBeInTheDocument();
   });
 
   it("shows PIN status and opens PIN modal from ProfilePage", async () => {

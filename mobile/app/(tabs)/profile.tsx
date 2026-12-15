@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import type { ComponentRef } from "react";
 import { ScrollView, View, Text, Pressable, ActivityIndicator } from "react-native";
+import { BlurTargetView } from "expo-blur";
 import {
   CalendarDays,
   CircleHelp,
@@ -29,6 +31,7 @@ const Profile = () => {
   const theme = colorScheme ?? "light";
   const isDark = theme === "dark";
   const dispatch = useDispatch();
+  const blurTarget = useRef<ComponentRef<typeof View> | null>(null);
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const { data } = useProfileQuery(undefined, {
@@ -61,6 +64,7 @@ const Profile = () => {
   };
 
   return (
+    <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
     <ScrollView
       className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
       contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 52, paddingBottom: 36 }}
@@ -322,10 +326,12 @@ const Profile = () => {
         visible={pinModalVisible}
         mode={hasPin ? "change" : "setup"}
         allowDismiss
+        blurTarget={blurTarget}
         onDismiss={() => setPinModalVisible(false)}
         onSuccess={() => setPinModalVisible(false)}
       />
     </ScrollView>
+    </BlurTargetView>
   );
 };
 

@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { ComponentRef } from "react";
 import { Tabs, Redirect, usePathname } from "expo-router";
+import { BlurTargetView } from "expo-blur";
 import {
   ArrowLeftRight,
   CreditCard,
@@ -17,6 +19,7 @@ export default function TabLayout() {
   const isDark = colorScheme === "dark";
   const activeColor = isDark ? "#60a5fa" : "#2563eb";
   const pathname = usePathname();
+  const blurTarget = useRef<ComponentRef<typeof View> | null>(null);
   const [pinPromptDismissed, setPinPromptDismissed] = useState(false);
   const {
     data: user,
@@ -45,6 +48,7 @@ export default function TabLayout() {
 
   return (
     <View className="flex-1">
+    <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -101,10 +105,12 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </BlurTargetView>
     <TransactionPinModal
       visible={showPinPrompt}
       mode="setup"
       allowDismiss
+      blurTarget={blurTarget}
       onDismiss={() => setPinPromptDismissed(true)}
       onSuccess={() => setPinPromptDismissed(true)}
     />

@@ -265,81 +265,109 @@ export const generateInitialFunds = async (req, res) => {
     return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
   }
 
-  const sourceAccountForReplay = await Account.findOne({ owner: req.user?.id });
-  const targetAccountForReplay = await getAccountByReference(toAccount);
-  const existing = await replayIdempotentRequest(
-    idempotencyKey.trim(),
-    sourceAccountForReplay?._id ?? req.user?.id,
-    targetAccountForReplay?._id ?? toAccount,
-    amount,
-    res,
-  );
-  if (existing) return;
+  const key = idempotencyKey.trim();
+  const targetForReplay = await getAccountByReference(toAccount);
+  const existing = await Transition.findOne({ idempotencyKey: key });
+  if (existing) {
+    const sameFundingRequest =
+      existing.type === "funding" &&
+      !existing.fromAccount &&
+      String(existing.toAccount) === String(targetForReplay?._id ?? toAccount) &&
+      Number(existing.amount) === amount;
+
+    if (sameFundingRequest && existing.status === "completed") {
+      return res.status(200).json({
+        message: "Initial funding already completed",
+        transition: existing,
+        replayed: true,
+      });
+    }
+    return res.status(409).json({
+      message: "Idempotency key was already used for a different request",
+      transition: existing,
+    });
+  }
 
   const session = await mongoose.startSession();
   let completedTransition;
-  let fromUserAccount;
   let toUserAccount;
 
   try {
     await session.withTransaction(async () => {
       toUserAccount = await getAccountByReference(toAccount, session);
-      fromUserAccount = await Account.findOne({ owner: req.user.id }).session(session);
 
-      if (!toUserAccount || !fromUserAccount) {
-        const error = new Error("System or target account does not exist");
+      if (!toUserAccount) {
+        const error = new Error("Target account does not exist");
         error.statusCode = 404;
         throw error;
       }
-      if (fromUserAccount.status !== "active" || toUserAccount.status !== "active") {
-        const error = new Error("Both accounts must be active");
+      if (toUserAccount.status !== "active") {
+        const error = new Error("Target account must be active");
         error.statusCode = 400;
         throw error;
       }
 
-      await Account.updateOne(
-        { _id: fromUserAccount._id },
-        { $inc: { __v: 1 } },
-        { session },
-      );
-
       const transition = new Transition({
-        fromAccount: fromUserAccount._id,
+        type: "funding",
         toAccount: toUserAccount._id,
         amount,
-        idempotencyKey: idempotencyKey.trim(),
+        idempotencyKey: key,
         status: "pending",
       });
       await transition.save({ session });
+
+      // Funding is a system-authorized credit. It must not debit a customer's
+      // account or require a negative-balance system account as its source.
       await Ledger.create(
-        [
-          { accountId: String(fromUserAccount._id), amount, transitionId: transition._id, type: "debit" },
-          { accountId: String(toUserAccount._id), amount, transitionId: transition._id, type: "credit" },
-        ],
-        { session, ordered: true },
+        [{
+          accountId: String(toUserAccount._id),
+          amount,
+          transitionId: transition._id,
+          type: "credit",
+        }],
+        { session },
       );
+
       transition.status = "completed";
       await transition.save({ session });
       completedTransition = transition;
     });
 
-    await publishTransitionEvents({
-      transition: completedTransition,
-      amount,
-      fromAccountObj: fromUserAccount,
-      toAccountObj: toUserAccount,
-      senderFallback: {
-        email: req.user?.email,
-        firstName: req.user?.fullName?.firstName,
-        lastName: req.user?.fullName?.lastName,
-      },
-    });
+    // The account service consumer accepts a missing fromAccount and applies
+    // only the recipient credit. The event is published after the DB commit.
+    try {
+      await publishToQueue("transition.completed", {
+        toAccount: toUserAccount._id,
+        amount,
+        transitionId: completedTransition._id,
+      });
+    } catch (error) {
+      console.error("Unable to publish initial funding event:", error);
+    }
 
     return res.status(201).json({
       message: "Initial funds generated successfully",
       transition: completedTransition,
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      const existingTransition = await Transition.findOne({ idempotencyKey: key });
+      if (
+        existingTransition &&
+        existingTransition.type === "funding" &&
+        !existingTransition.fromAccount &&
+        String(existingTransition.toAccount) === String(toUserAccount?._id ?? targetForReplay?._id) &&
+        Number(existingTransition.amount) === amount &&
+        existingTransition.status === "completed"
+      ) {
+        return res.status(200).json({
+          message: "Initial funding already completed",
+          transition: existingTransition,
+          replayed: true,
+        });
+      }
+      return res.status(409).json({ message: "Idempotency key conflict" });
+    }
     console.error("Fund Generation Error:", error);
     return res.status(error.statusCode || 500).json({
       message: error.message || "Internal server error during fund generation",

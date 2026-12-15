@@ -17,3 +17,5 @@
 .report-case-badge{font:8px "DM Mono",monospace;color:#69dfb6;border:1px solid #245449;background:#112b2a;border-radius:5px;padding:6px 8px}
 .report-case-badge.failed{color:#ff929a;border-color:#56303a;background:#2c1d29}
 @media(max-width:760px){.report-case{grid-template-columns:27px minmax(0,1fr);gap:9px}.report-case-badge{grid-column:2;justify-self:start}.report-panel .panel-heading{flex-direction:column}.report-panel select{width:100%}}
+
+.report-case-details{margin-top:9px}.report-case-details summary{font:8px "DM Mono",monospace;color:#ff9ba2;cursor:pointer}.report-case-details pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1727;border:1px solid #56303a;border-radius:7px;padding:10px;color:#ffb4b8;font:8px/1.6 "DM Mono",monospace;margin:7px 0 0;max-height:240px;overflow:auto}

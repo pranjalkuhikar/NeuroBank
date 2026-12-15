@@ -1,7 +1,7 @@
 import http from "node:http";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -68,18 +68,29 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/test-suites") {
+    const testDirectory = path.resolve(__dirname, "..", "transition", "test");
+    const testFiles = await readdir(testDirectory).catch(() => []);
+    const suites = [];
+
+    for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
+      const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
+      const testCases = (source.match(/\\btest\\s*\\(/g) || []).length;
+      if (testCases === 0) continue;
+      suites.push({
+        id: file,
+        name: file.replace(/\\.test\\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
+        description: file === "transferRules.test.js"
+          ? "Validates positive amount parsing and ledger balance calculations."
+          : "Automated checks for transition service rules and data validation.",
+        testCases,
+        command: "cd transition && npm test",
+        status: "automated",
+      });
+    }
+
     return send(res, 200, {
       latestRun: null,
-      suites: [
-        {
-          id: "transition-rules",
-          name: "Transition utility unit tests",
-          description: "Validates positive amount parsing and ledger balance calculations.",
-          testCases: 4,
-          command: "cd transition && npm test",
-          status: "automated",
-        },
-      ],
+      suites,
       planned: [
         { name: "API integration tests", description: "Exercise registration, login, account creation, funding and transfer endpoints against an isolated test database." },
         { name: "Insufficient funds & balance safety", description: "Verify rejected transfers do not create debit or credit ledger entries and balances never become negative." },

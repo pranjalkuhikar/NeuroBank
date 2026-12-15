@@ -128,6 +128,32 @@ async function loadTestInventory() {
     $("testSuites").innerHTML = '<div class="loading-state">Could not load test inventory.</div>';
   }
 }
+let selectedReport = null;
+function renderReport(run) {
+  selectedReport = run;
+  const tests = Array.isArray(run.tests) ? run.tests : [];
+  const passed = tests.filter((item) => item.status === "passed").length;
+  const failed = tests.filter((item) => item.status === "failed").length;
+  $("reportTotal").textContent = tests.length || run.totalTests || 0;
+  $("reportPassed").textContent = tests.length ? passed : (run.passed || 0);
+  $("reportFailed").textContent = tests.length ? failed : (run.failed || 0);
+  $("reportDuration").textContent = run.durationMs == null ? "—" : (run.durationMs / 1000).toFixed(2) + "s";
+  $("reportRunLabel").textContent = run.suiteId === "all" ? "All test suites" : run.suiteId;
+  $("reportTitle").textContent = run.suiteId === "all" ? "All test suites" : run.suiteId;
+  $("reportSubtitle").textContent = `${String(run.status || "unknown").toUpperCase()} · Started ${new Date(run.startedAt).toLocaleString()}`;
+  renderReportCases();
+  $("reportOutput").textContent = run.output || "No runner output was recorded.";
+}
+function renderReportCases() {
+  if (!selectedReport) return;
+  const tests = Array.isArray(selectedReport.tests) ? selectedReport.tests : [];
+  const filter = $("reportFilter").value;
+  const visible = tests.filter((item) => filter === "all" || item.status === filter);
+  $("reportCases").innerHTML = visible.length ? visible.map((item, index) => `
+    <article class="report-case ${escapeHtml(item.status)}"><span class="report-case-status">${item.status === "passed" ? "✓" : "✕"}</span>
+    <div class="report-case-main"><b>${escapeHtml(item.name)}</b><small>CASE ${index + 1}</small>${item.directive ? `<p>${escapeHtml(item.directive)}</p>` : ""}${item.details ? `<details class="report-case-details"><summary>Failure details</summary><pre>${escapeHtml(item.details)}</pre></details>` : ""}</div>
+    <span class="report-case-badge ${escapeHtml(item.status)}">${escapeHtml(item.status.toUpperCase())}</span></article>`).join("") : '<div class="loading-state">No individual test-case records are available for this run. Check the full runner output below.</div>';
+}
 function renderTestRun(run) {
   const status = run.status || "unknown";
   $("testRunStatus").textContent = status.toUpperCase();
@@ -137,6 +163,7 @@ function renderTestRun(run) {
     ? "Tests are running. This panel will update automatically."
     : `${status.toUpperCase()} · ${run.passed || 0} passed · ${run.failed || 0} failed · ${run.durationMs == null ? "—" : (run.durationMs / 1000).toFixed(2) + "s"}`;
   $("testRunOutput").textContent = run.output || (status === "running" ? "Waiting for test output…" : "No output was recorded.");
+  renderReport(run);
 }
 async function loadTestHistory() {
   try {
@@ -161,6 +188,7 @@ async function viewTestRun(runId) {
   if (!response.ok) return;
   const data = await response.json();
   renderTestRun(data.run);
+  location.hash = "#reports";
 }
 async function runTests(suiteId = "all") {
   $("runAllTests").disabled = true;
@@ -207,7 +235,7 @@ async function pollTestRun(runId) {
 }
 function updateNavigation() {
   const hash = location.hash || "#overview";
-  const page = hash === "#timeline" ? "ACTIVITY STREAM" : hash === "#tests" ? "TESTING CENTER" : "OVERVIEW";
+  const page = hash === "#timeline" ? "ACTIVITY STREAM" : hash === "#tests" ? "TESTING CENTER" : hash === "#reports" ? "TEST REPORTS" : "OVERVIEW";
   $("pageName").textContent = page;
   document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === hash));
   document.querySelectorAll(".page-section").forEach((section) => section.classList.toggle("current", "#" + section.id === hash));
@@ -215,11 +243,7 @@ function updateNavigation() {
 $("clearBtn").addEventListener("click", () => { events.length = 0; renderEvents(); });
 $("refreshBtn").addEventListener("click", refreshServices);
 ["eventSearch", "serviceFilter", "statusFilter"].forEach((id) => $(id).addEventListener("input", renderEvents));
-$("copyTestCommand").addEventListener("click", async () => {
-  const command = "cd transition && npm test";
-  try { await navigator.clipboard.writeText(command); $("copyFeedback").textContent = "Command copied. Paste it into your terminal."; }
-  catch { $("copyFeedback").textContent = "Copy is unavailable. Select the command above and copy it."; }
-});
+
 $("runAllTests").addEventListener("click", () => runTests("all"));
 $("testSuites").addEventListener("click", (event) => {
   const button = event.target.closest("[data-suite-id]");
@@ -230,6 +254,8 @@ $("testHistory").addEventListener("click", (event) => {
   if (button) viewTestRun(button.dataset.runId);
 });
 $("refreshTestHistory").addEventListener("click", loadTestHistory);
+$("refreshReports").addEventListener("click", async () => { await loadTestHistory(); if (selectedReport?.id) await viewTestRun(selectedReport.id); });
+$("reportFilter").addEventListener("change", renderReportCases);
 
 function tick() { $("clock").textContent = new Date().toLocaleTimeString([], { hour12: false }); }
 tick(); setInterval(tick, 1000);

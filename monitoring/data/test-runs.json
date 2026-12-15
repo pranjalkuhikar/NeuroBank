@@ -1,0 +1,152 @@
+[
+  {
+    "id": "dc499182-1ce0-43d2-88b5-641f1ee980db",
+    "suiteId": "all",
+    "status": "passed",
+    "startedAt": "2026-12-15T07:43:57.012Z",
+    "completedAt": "2026-12-15T07:44:02.460Z",
+    "durationMs": 5448,
+    "totalTests": 10,
+    "passed": 10,
+    "failed": 0,
+    "exitCode": 0,
+    "output": "\n> transition@1.0.0 test\n> node --test --test-reporter=tap\n\nTAP version 13\n# Subtest: parsePositiveAmount accepts positive finite numbers and numeric strings\nok 1 - parsePositiveAmount accepts positive finite numbers and numeric strings\n  ---\n  duration_ms: 1.3291\n  type: 'test'\n  ...\n# Subtest: parsePositiveAmount rejects zero, negative, empty, and non-finite values\nok 2 - parsePositiveAmount rejects zero, negative, empty, and non-finite values\n  ---\n  duration_ms: 0.2395\n  type: 'test'\n  ...\n# Subtest: calculateLedgerBalance adds credits and subtracts debits\nok 3 - calculateLedgerBalance adds credits and subtracts debits\n  ---\n  duration_ms: 0.244\n  type: 'test'\n  ...\n# Subtest: calculateLedgerBalance returns zero for an empty ledger\nok 4 - calculateLedgerBalance returns zero for an empty ledger\n  ---\n  duration_ms: 0.2514\n  type: 'test'\n  ...\n# Subtest: accepts a valid transfer with source and destination accounts\nok 5 - accepts a valid transfer with source and destination accounts\n  ---\n  duration_ms: 9.3936\n  type: 'test'\n  ...\n# Subtest: accepts system funding without a source account\nok 6 - accepts system funding without a source account\n  ---\n  duration_ms: 1.8229\n  type: 'test'\n  ...\n# Subtest: rejects zero and negative amounts\nok 7 - rejects zero and negative amounts\n  ---\n  duration_ms: 2.1116\n  type: 'test'\n  ...\n# Subtest: rejects a missing destination account\nok 8 - rejects a missing destination account\n  ---\n  duration_ms: 1.1058\n  type: 'test'\n  ...\n# Subtest: rejects a missing idempotency key\nok 9 - rejects a missing idempotency key\n  ---\n  duration_ms: 0.7011\n  type: 'test'\n  ...\n# Subtest: rejects unsupported transition types and statuses\nok 10 - rejects unsupported transition types and statuses\n  ---\n  duration_ms: 0.7657\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1880.436\n",
+    "tests": [
+      {
+        "status": "passed",
+        "name": "parsePositiveAmount accepts positive finite numbers and numeric strings",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "parsePositiveAmount rejects zero, negative, empty, and non-finite values",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "calculateLedgerBalance adds credits and subtracts debits",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "calculateLedgerBalance returns zero for an empty ledger",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "accepts a valid transfer with source and destination accounts",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "accepts system funding without a source account",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects zero and negative amounts",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects a missing destination account",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects a missing idempotency key",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects unsupported transition types and statuses",
+        "directive": null,
+        "details": ""
+      }
+    ]
+  },
+  {
+    "id": "893c6e4c-6c23-4c94-b2c2-85178d438b1e",
+    "suiteId": "all",
+    "status": "passed",
+    "startedAt": "2026-12-15T07:32:51.433Z",
+    "completedAt": "2026-12-15T07:33:09.761Z",
+    "durationMs": 18328,
+    "totalTests": 10,
+    "passed": 10,
+    "failed": 0,
+    "exitCode": 0,
+    "output": "\n> transition@1.0.0 test\n> node --test --test-reporter=tap\n\nTAP version 13\n# Subtest: parsePositiveAmount accepts positive finite numbers and numeric strings\nok 1 - parsePositiveAmount accepts positive finite numbers and numeric strings\n  ---\n  duration_ms: 1.4334\n  type: 'test'\n  ...\n# Subtest: parsePositiveAmount rejects zero, negative, empty, and non-finite values\nok 2 - parsePositiveAmount rejects zero, negative, empty, and non-finite values\n  ---\n  duration_ms: 0.2909\n  type: 'test'\n  ...\n# Subtest: calculateLedgerBalance adds credits and subtracts debits\nok 3 - calculateLedgerBalance adds credits and subtracts debits\n  ---\n  duration_ms: 0.6104\n  type: 'test'\n  ...\n# Subtest: calculateLedgerBalance returns zero for an empty ledger\nok 4 - calculateLedgerBalance returns zero for an empty ledger\n  ---\n  duration_ms: 0.3573\n  type: 'test'\n  ...\n# Subtest: accepts a valid transfer with source and destination accounts\nok 5 - accepts a valid transfer with source and destination accounts\n  ---\n  duration_ms: 31.688\n  type: 'test'\n  ...\n# Subtest: accepts system funding without a source account\nok 6 - accepts system funding without a source account\n  ---\n  duration_ms: 14.6495\n  type: 'test'\n  ...\n# Subtest: rejects zero and negative amounts\nok 7 - rejects zero and negative amounts\n  ---\n  duration_ms: 9.7971\n  type: 'test'\n  ...\n# Subtest: rejects a missing destination account\nok 8 - rejects a missing destination account\n  ---\n  duration_ms: 4.4731\n  type: 'test'\n  ...\n# Subtest: rejects a missing idempotency key\nok 9 - rejects a missing idempotency key\n  ---\n  duration_ms: 4.6129\n  type: 'test'\n  ...\n# Subtest: rejects unsupported transition types and statuses\nok 10 - rejects unsupported transition types and statuses\n  ---\n  duration_ms: 4.739\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 7578.782\n",
+    "tests": [
+      {
+        "status": "passed",
+        "name": "parsePositiveAmount accepts positive finite numbers and numeric strings",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "parsePositiveAmount rejects zero, negative, empty, and non-finite values",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "calculateLedgerBalance adds credits and subtracts debits",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "calculateLedgerBalance returns zero for an empty ledger",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "accepts a valid transfer with source and destination accounts",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "accepts system funding without a source account",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects zero and negative amounts",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects a missing destination account",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects a missing idempotency key",
+        "directive": null,
+        "details": ""
+      },
+      {
+        "status": "passed",
+        "name": "rejects unsupported transition types and statuses",
+        "directive": null,
+        "details": ""
+      }
+    ]
+  }
+]

@@ -36,6 +36,7 @@ const accountSchema = new mongoose.Schema(
     balance: {
       type: Number,
       default: 0,
+      min: [0, "Account balance cannot be negative"],
     },
 
     currency: {

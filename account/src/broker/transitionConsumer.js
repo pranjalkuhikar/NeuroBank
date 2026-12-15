@@ -27,11 +27,14 @@ export const startTransitionConsumer = async () => {
           if (fromAccount) {
             const sender = await Account.findById(fromAccount).session(session);
             if (!sender) throw new Error(`Sender account ${fromAccount} was not found`);
-            await Account.updateOne(
-              { _id: fromAccount },
+            const debit = await Account.updateOne(
+              { _id: fromAccount, balance: { $gte: Number(amount) } },
               { $inc: { balance: -Number(amount) } },
-              { session },
+              { session, runValidators: true },
             );
+            if (debit.modifiedCount !== 1) {
+              throw new Error("Insufficient funds: account balance cannot become negative");
+            }
           }
 
           const receiver = await Account.findById(toAccount).session(session);

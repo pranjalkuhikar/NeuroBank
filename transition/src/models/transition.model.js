@@ -5,7 +5,7 @@ const transitionSchema = new mongoose.Schema(
     fromAccount: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Account",
-      required: true,
+      required: false,
       index: true,
     },
     toAccount: {
@@ -13,6 +13,12 @@ const transitionSchema = new mongoose.Schema(
       ref: "Account",
       required: true,
       index: true,
+    },
+    type: {
+      type: String,
+      enum: ["transfer", "funding", "adjustment"],
+      default: "transfer",
+      required: true,
     },
     amount: {
       type: Number,

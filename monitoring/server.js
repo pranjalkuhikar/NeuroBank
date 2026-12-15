@@ -104,6 +104,7 @@ function startTestRun(suiteId, res) {
     failed: 0,
     exitCode: null,
     output: "",
+    tests: [],
   };
   activeTestRunId = run.id;
   testRuns.unshift(run);
@@ -111,7 +112,7 @@ function startTestRun(suiteId, res) {
   persistTestRuns().catch((error) => console.error("Could not save test history:", error));
 
   const transitionDirectory = path.resolve(__dirname, "..", "transition");
-  const args = suiteId === "all" ? ["test"] : ["test", "--", `test/${suiteId}`];
+  const args = suiteId === "all" ? ["test", "--", "--test-reporter=tap"] : ["test", "--", `test/${suiteId}`, "--test-reporter=tap"];
   const child = spawn(process.platform === "win32" ? "npm.cmd" : "npm", args, {
     cwd: transitionDirectory,
     windowsHide: true,
@@ -129,12 +130,23 @@ function startTestRun(suiteId, res) {
   return send(res, 202, { run: { ...run } });
 }
 
+function parseTapResults(output) {
+  const lines = String(output || "").split(/\r?\n/);
+  const nested = lines.filter((line) => /^\s{2,}(?:not ok|ok)\s+\d+\s+-/.test(line));
+  const candidates = nested.length ? nested : lines.filter((line) => /^(?:not ok|ok)\s+\d+\s+-/.test(line));
+  return candidates.map((line) => {
+    const match = line.trim().match(/^(not ok|ok)\s+\d+\s+-\s+(.+?)(?:\s+#\s+(.*))?$/);
+    return match ? { status: match[1] === "ok" ? "passed" : "failed", name: match[2], directive: match[3] || null } : null;
+  }).filter(Boolean);
+}
+
 function finishTestRun(run, code) {
   if (run.status !== "failed") run.status = code === 0 ? "passed" : "failed";
   run.exitCode = code;
   run.completedAt = new Date().toISOString();
   run.durationMs = Date.now() - new Date(run.startedAt).getTime();
   const output = run.output;
+  run.tests = parseTapResults(output);
   const total = output.match(/# tests (\d+)/);
   const passed = output.match(/# pass (\d+)/);
   const failed = output.match(/# fail (\d+)/);

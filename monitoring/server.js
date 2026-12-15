@@ -58,7 +58,7 @@ async function persistTestRuns() {
 async function loadTestRuns() {
   try {
     const saved = JSON.parse(await readFile(testHistoryFile, "utf8"));
-    if (Array.isArray(saved)) testRuns.push(...saved.slice(0, TEST_HISTORY_LIMIT));
+    if (Array.isArray(saved)) {\n      testRuns.push(...saved.slice(0, TEST_HISTORY_LIMIT));\n      for (const run of testRuns) {\n        if (run.status === "running") { run.status = "interrupted"; run.completedAt = new Date().toISOString(); }\n      }\n    }
   } catch {
     // A missing history file is expected on the first start.
   }
@@ -70,7 +70,7 @@ async function getTestSuites() {
   const suites = [];
   for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
     const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
-    const testCases = (source.match(/\\btest\\s*\\(/g) || []).length;
+    const testCases = (source.match(/\btest\s*\(/g) || []).length;
     if (!testCases) continue;
     suites.push({
       id: file,
@@ -130,9 +130,9 @@ function finishTestRun(run, code) {
   run.completedAt = new Date().toISOString();
   run.durationMs = Date.now() - new Date(run.startedAt).getTime();
   const output = run.output;
-  const total = output.match(/# tests (\\d+)/);
-  const passed = output.match(/# pass (\\d+)/);
-  const failed = output.match(/# fail (\\d+)/);
+  const total = output.match(/# tests (\d+)/);
+  const passed = output.match(/# pass (\d+)/);
+  const failed = output.match(/# fail (\d+)/);
   run.totalTests = total ? Number(total[1]) : 0;
   run.passed = passed ? Number(passed[1]) : 0;
   run.failed = failed ? Number(failed[1]) : (code === 0 ? 0 : Math.max(1, run.totalTests - run.passed));

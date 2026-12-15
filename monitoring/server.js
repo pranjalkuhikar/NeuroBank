@@ -1,7 +1,8 @@
 import http from "node:http";
 import net from "node:net";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -9,6 +10,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.MONITOR_PORT || 5190);
 const HISTORY_LIMIT = 300;
 const events = [];
+const testRuns = [];
+const TEST_HISTORY_LIMIT = 50;
+const testHistoryFile = path.join(__dirname, "data", "test-runs.json");
+let activeTestRunId = null;
 const clients = new Set();
 const services = [
   { id: "web", name: "Web Client", host: "127.0.0.1", port: 5173, kind: "app" },
@@ -45,6 +50,96 @@ function probe(service) {
   });
 }
 
+async function persistTestRuns() {
+  await mkdir(path.dirname(testHistoryFile), { recursive: true });
+  await writeFile(testHistoryFile, JSON.stringify(testRuns.slice(0, TEST_HISTORY_LIMIT), null, 2));
+}
+
+async function loadTestRuns() {
+  try {
+    const saved = JSON.parse(await readFile(testHistoryFile, "utf8"));
+    if (Array.isArray(saved)) testRuns.push(...saved.slice(0, TEST_HISTORY_LIMIT));
+  } catch {
+    // A missing history file is expected on the first start.
+  }
+}
+
+async function getTestSuites() {
+  const testDirectory = path.resolve(__dirname, "..", "transition", "test");
+  const testFiles = await readdir(testDirectory).catch(() => []);
+  const suites = [];
+  for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
+    const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
+    const testCases = (source.match(/\\btest\\s*\\(/g) || []).length;
+    if (!testCases) continue;
+    suites.push({
+      id: file,
+      name: file.replace(/\\.test\\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
+      description: file === "transferRules.test.js"
+        ? "Validates positive amount parsing and ledger balance calculations."
+        : "Automated checks for transition model rules and data validation.",
+      testCases,
+      status: "automated",
+    });
+  }
+  return suites;
+}
+
+function startTestRun(suiteId, res) {
+  if (activeTestRunId) return send(res, 409, { error: "A test run is already in progress", activeRunId: activeTestRunId });
+  const run = {
+    id: randomUUID(),
+    suiteId,
+    status: "running",
+    startedAt: new Date().toISOString(),
+    completedAt: null,
+    durationMs: null,
+    totalTests: 0,
+    passed: 0,
+    failed: 0,
+    exitCode: null,
+    output: "",
+  };
+  activeTestRunId = run.id;
+  testRuns.unshift(run);
+  testRuns.splice(TEST_HISTORY_LIMIT);
+  persistTestRuns().catch((error) => console.error("Could not save test history:", error));
+
+  const transitionDirectory = path.resolve(__dirname, "..", "transition");
+  const args = suiteId === "all" ? ["test"] : ["test", "--", `test/${suiteId}`];
+  const child = spawn(process.platform === "win32" ? "npm.cmd" : "npm", args, {
+    cwd: transitionDirectory,
+    windowsHide: true,
+    shell: process.platform === "win32",
+  });
+
+  child.stdout.on("data", (chunk) => { run.output = (run.output + chunk.toString()).slice(-20000); });
+  child.stderr.on("data", (chunk) => { run.output = (run.output + chunk.toString()).slice(-20000); });
+  child.on("error", (error) => {
+    run.status = "failed";
+    run.output = (run.output + `\\nRunner error: ${error.message}`).slice(-20000);
+    finishTestRun(run, null);
+  });
+  child.on("close", (code) => finishTestRun(run, code));
+  return send(res, 202, { run: { ...run } });
+}
+
+function finishTestRun(run, code) {
+  if (run.status !== "failed") run.status = code === 0 ? "passed" : "failed";
+  run.exitCode = code;
+  run.completedAt = new Date().toISOString();
+  run.durationMs = Date.now() - new Date(run.startedAt).getTime();
+  const output = run.output;
+  const total = output.match(/# tests (\\d+)/);
+  const passed = output.match(/# pass (\\d+)/);
+  const failed = output.match(/# fail (\\d+)/);
+  run.totalTests = total ? Number(total[1]) : 0;
+  run.passed = passed ? Number(passed[1]) : 0;
+  run.failed = failed ? Number(failed[1]) : (code === 0 ? 0 : Math.max(1, run.totalTests - run.passed));
+  if (activeTestRunId === run.id) activeTestRunId = null;
+  persistTestRuns().catch((error) => console.error("Could not save test history:", error));
+}
+
 async function serveStatic(res, file, type) {
   try {
     const body = await readFile(path.join(__dirname, "public", file));
@@ -68,28 +163,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/test-suites") {
-    const testDirectory = path.resolve(__dirname, "..", "transition", "test");
-    const testFiles = await readdir(testDirectory).catch(() => []);
-    const suites = [];
-
-    for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
-      const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
-      const testCases = (source.match(/\btest\s*\(/g) || []).length;
-      if (testCases === 0) continue;
-      suites.push({
-        id: file,
-        name: file.replace(/\.test\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
-        description: file === "transferRules.test.js"
-          ? "Validates positive amount parsing and ledger balance calculations."
-          : "Automated checks for transition service rules and data validation.",
-        testCases,
-        command: "cd transition && npm test",
-        status: "automated",
-      });
-    }
-
+    const suites = await getTestSuites();
     return send(res, 200, {
-      latestRun: null,
+      latestRun: testRuns[0]?.status || null,
       suites,
       planned: [
         { name: "API integration tests", description: "Exercise registration, login, account creation, funding and transfer endpoints against an isolated test database." },
@@ -97,8 +173,31 @@ const server = http.createServer(async (req, res) => {
         { name: "Idempotency tests", description: "Verify retries do not process the same funding or transfer request twice." },
         { name: "End-to-end user journeys", description: "Test a complete customer journey through the web application." },
         { name: "Security tests", description: "Check protected routes, role permissions, invalid tokens and account ownership." },
+        { name: "Performance and concurrency tests", description: "Measure response times and verify concurrent transfers cannot overspend an account." },
       ],
     });
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/test-runs") {
+    return send(res, 200, { runs: testRuns });
+  }
+
+  if (req.method === "GET" && url.pathname.startsWith("/api/test-runs/")) {
+    const runId = url.pathname.slice("/api/test-runs/".length);
+    const run = testRuns.find((item) => item.id === runId);
+    return run ? send(res, 200, { run }) : send(res, 404, { error: "Test run not found" });
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/test-runs") {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    if (raw.length > 1024) return send(res, 413, { error: "Request body too large" });
+    let body;
+    try { body = JSON.parse(raw || "{}"); } catch { return send(res, 400, { error: "Invalid JSON" }); }
+    const suites = await getTestSuites();
+    const allowedSuite = body.suiteId === "all" || suites.some((suite) => suite.id === body.suiteId);
+    if (!allowedSuite) return send(res, 400, { error: "Choose a valid test suite" });
+    return startTestRun(body.suiteId, res);
   }
 
   if (req.method === "GET" && url.pathname === "/api/events") {
@@ -145,4 +244,4 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { error: "Not found" });
 });
 
-server.listen(PORT, "127.0.0.1", () => console.log(`NeuroBank Monitoring Dashboard running at http://localhost:${PORT}`));
+loadTestRuns().finally(() => server.listen(PORT, "127.0.0.1", () => console.log(`NeuroBank Monitoring Dashboard running at http://localhost:${PORT}`)));

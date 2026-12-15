@@ -23,7 +23,10 @@ const transitionSchema = new mongoose.Schema(
     amount: {
       type: Number,
       required: true,
-      min: [0, "Amount must be greater than or equal to 0"],
+      validate: {
+        validator: (value) => Number.isFinite(value) && value > 0,
+        message: "Amount must be greater than 0",
+      },
     },
     status: {
       type: String,

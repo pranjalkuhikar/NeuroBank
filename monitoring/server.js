@@ -74,11 +74,11 @@ const server = http.createServer(async (req, res) => {
 
     for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
       const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
-      const testCases = (source.match(/\\btest\\s*\\(/g) || []).length;
+      const testCases = (source.match(/\btest\s*\(/g) || []).length;
       if (testCases === 0) continue;
       suites.push({
         id: file,
-        name: file.replace(/\\.test\\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
+        name: file.replace(/\.test\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
         description: file === "transferRules.test.js"
           ? "Validates positive amount parsing and ledger balance calculations."
           : "Automated checks for transition service rules and data validation.",

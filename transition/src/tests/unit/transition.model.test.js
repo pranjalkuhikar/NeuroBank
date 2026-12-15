@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import Transition from "../src/models/transition.model.js";
+import Transition from "../../models/transition.model.js";
 
 const accountId = () => new mongoose.Types.ObjectId();
 
@@ -39,7 +39,10 @@ test("rejects zero and negative amounts", () => {
       idempotencyKey: `invalid-amount-${amount}`,
     });
 
-    assert.equal(transition.validateSync()?.errors.amount?.message, "Amount must be greater than 0");
+    assert.equal(
+      transition.validateSync()?.errors.amount?.message,
+      "Amount must be greater than 0",
+    );
   }
 });
 

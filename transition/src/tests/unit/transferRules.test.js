@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateLedgerBalance, parsePositiveAmount } from "../src/utils/transferRules.js";
+import {
+  calculateLedgerBalance,
+  parsePositiveAmount,
+} from "../../utils/transferRules.js";
 
 test("parsePositiveAmount accepts positive finite numbers and numeric strings", () => {
   assert.equal(parsePositiveAmount(125.5), 125.5);

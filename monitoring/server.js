@@ -16,11 +16,12 @@ const testHistoryFile = path.join(__dirname, "data", "test-runs.json");
 let activeTestRunId = null;
 const clients = new Set();
 const services = [
-  { id: "web", name: "Web Client", host: "127.0.0.1", port: 5173, kind: "app" },
-  { id: "auth", name: "Auth Service", host: "127.0.0.1", port: 3001, kind: "service" },
-  { id: "account", name: "Account Service", host: "127.0.0.1", port: 3003, kind: "service" },
-  { id: "transition", name: "Transition Service", host: "127.0.0.1", port: 3004, kind: "service" },
-  { id: "notification", name: "Notification Service", host: "127.0.0.1", port: 3005, kind: "service" },
+  { id: "web", name: "Web Client", host: "127.0.0.1", fallbackHosts: ["::1"], port: 5173, kind: "app" },
+  { id: "mobile", name: "Mobile App", host: "127.0.0.1", fallbackHosts: ["::1"], port: 8081, kind: "app" },
+  { id: "auth", name: "Auth Service", host: "127.0.0.1", fallbackHosts: ["::1"], port: 3001, kind: "service" },
+  { id: "account", name: "Account Service", host: "127.0.0.1", fallbackHosts: ["::1"], port: 3003, kind: "service" },
+  { id: "transition", name: "Transition Service", host: "127.0.0.1", fallbackHosts: ["::1"], port: 3004, kind: "service" },
+  { id: "notification", name: "Notification Service", host: "127.0.0.1", fallbackHosts: ["::1"], port: 3005, kind: "service" },
 ];
 
 function send(res, status, data, headers = {}) {
@@ -38,15 +39,31 @@ function broadcast(event) {
 function probe(service) {
   return new Promise((resolve) => {
     const started = Date.now();
-    const socket = net.createConnection({ host: service.host, port: service.port });
+    const hosts = [service.host, ...(service.fallbackHosts || [])];
+    const sockets = [];
+    let remaining = hosts.length;
+    let settled = false;
     const finish = (online) => {
-      socket.destroy();
-      resolve({ ...service, status: online ? "online" : "offline", latencyMs: online ? Date.now() - started : null, checkedAt: new Date().toISOString() });
+      if (settled) return;
+      if (!online && --remaining > 0) return;
+      settled = true;
+      sockets.forEach((socket) => socket.destroy());
+      resolve({
+        ...service,
+        status: online ? "online" : "offline",
+        latencyMs: online ? Date.now() - started : null,
+        checkedAt: new Date().toISOString(),
+      });
     };
-    socket.setTimeout(900);
-    socket.once("connect", () => finish(true));
-    socket.once("timeout", () => finish(false));
-    socket.once("error", () => finish(false));
+
+    for (const host of hosts) {
+      const socket = net.createConnection({ host, port: service.port });
+      sockets.push(socket);
+      socket.setTimeout(900);
+      socket.once("connect", () => finish(true));
+      socket.once("timeout", () => finish(false));
+      socket.once("error", () => finish(false));
+    }
   });
 }
 
@@ -70,27 +87,50 @@ async function loadTestRuns() {
 }
 
 async function getTestSuites() {
-  const testDirectory = path.resolve(__dirname, "..", "transition", "test");
-  const testFiles = await readdir(testDirectory).catch(() => []);
+  const repositoryDirectory = path.resolve(__dirname, "..");
+  const services = ["auth", "account", "transition", "notification"];
+  const categories = ["unit", "integration"];
+  const descriptions = {
+    "auth:unit:parse.test.js": "Checks supported JWT expiry units and invalid-value defaults.",
+    "auth:unit:auth.model.test.js": "Checks user schema normalization, defaults, and password constraints.",
+    "account:unit:account.model.test.js": "Checks account schema defaults and balance/state constraints.",
+    "transition:unit:transferRules.test.js": "Validates positive amount parsing and ledger balance calculations.",
+    "transition:unit:transition.model.test.js": "Checks transition schema requirements, types, and statuses.",
+    "auth:integration:auth-api.test.js": "Exercises registration validation and protected profile access over HTTP.",
+    "account:integration:account-api.test.js": "Exercises protected account endpoints over HTTP.",
+    "transition:integration:transition-api.test.js": "Exercises protected transfer and system-funding endpoints over HTTP.",
+    "notification:integration:notification-api.test.js": "Exercises the notification service endpoint over HTTP.",
+  };
   const suites = [];
-  for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
-    const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
-    const testCases = (source.match(/\btest\s*\(/g) || []).length;
-    if (!testCases) continue;
-    suites.push({
-      id: file,
-      name: file.replace(/\\.test\\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()),
-      description: file === "transferRules.test.js"
-        ? "Validates positive amount parsing and ledger balance calculations."
-        : "Automated checks for transition model rules and data validation.",
-      testCases,
-      status: "automated",
-    });
+  for (const service of services) {
+    for (const category of categories) {
+      const testDirectory = path.join(repositoryDirectory, service, "src", "tests", category);
+      const testFiles = await readdir(testDirectory).catch(() => []);
+      for (const file of testFiles.filter((name) => name.endsWith(".test.js"))) {
+        const source = await readFile(path.join(testDirectory, file), "utf8").catch(() => "");
+        const testCases = (source.match(/\btest\s*\(/g) || []).length;
+        if (!testCases) continue;
+        const id = `${service}:${category}:${file}`;
+        const displayName = file.replace(/\.test\.js$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
+        suites.push({
+          id,
+          name: `${service} · ${category} · ${displayName}`,
+          description: descriptions[id] || `${category === "unit" ? "Unit" : "HTTP integration"} checks for the ${service} service.`,
+          testCases,
+          status: "automated",
+        });
+      }
+    }
   }
   return suites;
 }
 
-function startTestRun(suiteId, res) {
+function suiteFilePath(suiteId) {
+  const [service, category, file] = suiteId.split(":");
+  return path.join(service, "src", "tests", category, file);
+}
+
+function startTestRun(suiteId, suites, res) {
   if (activeTestRunId) return send(res, 409, { error: "A test run is already in progress", activeRunId: activeTestRunId });
   const run = {
     id: randomUUID(),
@@ -111,12 +151,14 @@ function startTestRun(suiteId, res) {
   testRuns.splice(TEST_HISTORY_LIMIT);
   persistTestRuns().catch((error) => console.error("Could not save test history:", error));
 
-  const transitionDirectory = path.resolve(__dirname, "..", "transition");
-  const args = suiteId === "all" ? ["test", "--", "--test-reporter=tap"] : ["test", "--", `test/${suiteId}`, "--test-reporter=tap"];
-  const child = spawn(process.platform === "win32" ? "npm.cmd" : "npm", args, {
-    cwd: transitionDirectory,
+  const repositoryDirectory = path.resolve(__dirname, "..");
+  const suitePaths = suiteId === "all"
+    ? suites.map((suite) => suiteFilePath(suite.id))
+    : [suiteFilePath(suiteId)];
+  const args = ["--test", ...suitePaths, "--test-reporter=tap"];
+  const child = spawn(process.execPath, args, {
+    cwd: repositoryDirectory,
     windowsHide: true,
-    shell: process.platform === "win32",
   });
 
   child.stdout.on("data", (chunk) => { run.output = (run.output + chunk.toString()).slice(-20000); });
@@ -201,10 +243,11 @@ const server = http.createServer(async (req, res) => {
       latestRun: testRuns[0]?.status || null,
       suites,
       planned: [
-        { name: "API integration tests", description: "Exercise registration, login, account creation, funding and transfer endpoints against an isolated test database." },
+        { name: "Database-backed API workflows", description: "Exercise registration, account creation, funding and transfers against an isolated test database." },
         { name: "Insufficient funds & balance safety", description: "Verify rejected transfers do not create debit or credit ledger entries and balances never become negative." },
         { name: "Idempotency tests", description: "Verify retries do not process the same funding or transfer request twice." },
-        { name: "End-to-end user journeys", description: "Test a complete customer journey through the web application." },
+        { name: "End-to-end banking journey", description: "Test a complete customer journey through account creation, funding and transfer." },
+        { name: "Native mobile E2E", description: "Exercise the native app on a built Android or iOS target." },
         { name: "Security tests", description: "Check protected routes, role permissions, invalid tokens and account ownership." },
         { name: "Performance and concurrency tests", description: "Measure response times and verify concurrent transfers cannot overspend an account." },
       ],
@@ -230,7 +273,7 @@ const server = http.createServer(async (req, res) => {
     const suites = await getTestSuites();
     const allowedSuite = body.suiteId === "all" || suites.some((suite) => suite.id === body.suiteId);
     if (!allowedSuite) return send(res, 400, { error: "Choose a valid test suite" });
-    return startTestRun(body.suiteId, res);
+    return startTestRun(body.suiteId, suites, res);
   }
 
   if (req.method === "GET" && url.pathname === "/api/events") {

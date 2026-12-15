@@ -393,8 +393,9 @@ This project is built primarily for **learning advanced backend development and 
 
 The honest scope of a self-built banking simulation — and what I'd fix next.
 
-- **No automated tests or CI.** Every flow was verified by hand through the mobile and
-  web clients. The transfer path is exactly where a test suite earns its keep.
+- **Automated coverage is still evolving.** CI runs the unit, HTTP integration,
+  frontend component, and web browser smoke suites. Database-backed multi-service
+  journeys, native-device E2E, and transfer concurrency remain follow-up work.
 - **A transfer is three writes, not one transaction.** The transaction document is
   created, then the debit and credit ledger entries are written as separate documents.
   If the process dies between them, a record stays in `pending` — statuses are modelled
@@ -410,6 +411,39 @@ The honest scope of a self-built banking simulation — and what I'd fix next.
   `mobile/app/(tabs)/transfer.tsx` are separate implementations of the same transfer
   logic.
 
+## Automated testing
+
+From the repository root:
+
+```bash
+npm test
+```
+
+This runs unit tests for auth, account, and transition; HTTP integration tests for
+all backend services; web authentication integration tests; and mobile component
+tests. Test files are grouped beneath `src/tests` in each relevant package.
+
+Run focused suites as needed:
+
+```bash
+npm run test:backend:unit
+npm run test:backend:integration
+npm run test:frontend:unit
+npm run test:frontend:integration
+```
+
+Run the web browser smoke test separately (install Chromium once first):
+
+```bash
+npm --prefix client exec -- playwright install chromium
+npm run test:e2e
+```
+
+Service integration tests start the Express apps on ephemeral local ports and use
+invalid or unauthenticated requests, so they do not need MongoDB, Redis, RabbitMQ, or
+email credentials. The browser test exercises web authentication-page navigation
+without submitting real credentials. Mobile components are covered by Jest; native
+device-level E2E is not configured because it requires a built app and emulator.
 
 ## SQLite wallet assessment
 

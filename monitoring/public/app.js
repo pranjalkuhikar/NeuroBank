@@ -1,8 +1,8 @@
 const API = "";
 const $ = (id) => document.getElementById(id);
 const events = [];
-const serviceIcons = { web: "▣", auth: "◉", account: "▤", transition: "⇄", notification: "✉" };
-const serviceNames = { web: "Web Client", auth: "Auth Service", account: "Account Service", transition: "Transition Service", notification: "Notification Service" };
+const serviceIcons = { web: "▣", mobile: "▯", auth: "◉", account: "▤", transition: "⇄", notification: "✉" };
+const serviceNames = { web: "Web Client", mobile: "Mobile App", auth: "Auth Service", account: "Account Service", transition: "Transition Service", notification: "Notification Service" };
 let source;
 let services = [];
 

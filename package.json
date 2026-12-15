@@ -4,7 +4,15 @@
   "private": true,
   "description": "Run all NeuroBank services and apps from the repository root",
   "scripts": {
-    "start:all": "concurrently -k -n AUTH,ACCOUNT,TRANSITION,NOTIFICATION,WEB,MOBILE,MONITOR \"npm --prefix auth start\" \"npm --prefix account start\" \"npm --prefix transition start\" \"npm --prefix notification start\" \"npm --prefix client run dev\" \"npm --prefix mobile start\" \"npm --prefix monitoring start\""
+    "start:all": "concurrently -k -n AUTH,ACCOUNT,TRANSITION,NOTIFICATION,WEB,MOBILE,MONITOR \"npm --prefix auth start\" \"npm --prefix account start\" \"npm --prefix transition start\" \"npm --prefix notification start\" \"npm --prefix client run dev\" \"npm --prefix mobile start\" \"npm --prefix monitoring start\"",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "npm run test:backend:unit && npm run test:backend:integration",
+    "test:backend:unit": "npm --prefix auth run test:unit && npm --prefix account run test:unit && npm --prefix transition run test:unit",
+    "test:backend:integration": "npm --prefix auth run test:integration && npm --prefix account run test:integration && npm --prefix transition run test:integration && npm --prefix notification run test:integration",
+    "test:frontend": "npm run test:frontend:unit && npm run test:frontend:integration",
+    "test:frontend:unit": "npm --prefix client run test:unit && npm --prefix mobile run test:unit",
+    "test:frontend:integration": "npm --prefix client run test:integration",
+    "test:e2e": "npm --prefix client run test:e2e"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

@@ -7,8 +7,32 @@ on:
     branches: [main, "ci/**"]
 
 jobs:
-  web-build:
-    name: Web production build
+  backend-tests:
+    name: ${{ matrix.service }} tests and syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [auth, account, transition, notification]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+      - name: Install dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm ci
+      - name: Run unit and integration tests
+        working-directory: ${{ matrix.service }}
+        run: npm test
+      - name: Check JavaScript syntax
+        working-directory: ${{ matrix.service }}
+        run: find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+  web-tests:
+    name: Web tests, lint, and production build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -18,11 +42,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
       - run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: npm run test:e2e
 
-  mobile-lint:
-    name: Mobile lint
+  mobile-tests:
+    name: Mobile tests and lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,40 +64,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run lint
-
-  transition-tests:
-    name: Transition service automated tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: transition
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
       - run: npm test
-
-  backend-syntax:
-    name: Backend JavaScript syntax
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        service: [auth, account, transition, notification]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install service dependencies
-        working-directory: ${{ matrix.service }}
-        run: npm install
-      - name: Check JavaScript syntax
-        working-directory: ${{ matrix.service }}
-        run: find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+      - run: npm run lint
 
   monitoring-syntax:
     name: Monitoring dashboard JavaScript syntax

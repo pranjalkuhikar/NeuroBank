@@ -16,7 +16,7 @@ const transitionSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["transfer", "funding"],
+      enum: ["transfer", "funding", "adjustment"],
       default: "transfer",
       required: true,
     },

@@ -4,14 +4,14 @@
 
 @layer base {
   :root {
-    --color-primary: 32 168 131;
-    --color-background: 241 247 244;
-    --color-text: 18 37 29;
+    --color-primary: 37 99 235;
+    --color-background: 243 246 252;
+    --color-text: 23 35 56;
   }
 
   .dark {
-    --color-primary: 112 215 181;
-    --color-background: 10 20 17;
-    --color-text: 239 250 244;
+    --color-primary: 96 165 250;
+    --color-background: 9 19 33;
+    --color-text: 245 245 245;
   }
 }

@@ -1,19 +1,16 @@
 import React from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl } from "react-native";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
 import {
   ShieldCheck,
   Zap,
   Loader2,
-  Sparkles,
   ArrowRight,
-  Wallet,
+  CreditCard,
   Globe,
-  TrendingUp,
-  Fingerprint,
-  Lock,
 } from "lucide-react-native";
+import BrandLogo from "../../components/BrandLogo";
+import { useThemePreferences } from "../../context/ThemePreferences";
 import { useProfileQuery } from "../../services/auth.api.js";
 import {
   useGetAccountQuery,
@@ -21,19 +18,24 @@ import {
 } from "../../services/account.api.js";
 
 const Account = () => {
-  const { colorScheme } = useColorScheme();
+  const { colorScheme } = useThemePreferences();
+  const isDark = colorScheme === "dark";
+  const primaryColor = isDark ? "#bfdbfe" : "#1d4ed8";
   const { data: profile, refetch: refetchProfile } = useProfileQuery({});
   const { data, isLoading, error, refetch: refetchAccount } = useGetAccountQuery(
     {},
   );
-  const [createAccount, { isLoading: isCreating }] = useCreateAccountMutation();
+  const [createAccount, { isLoading: isCreating, error: createError }] = useCreateAccountMutation();
 
   const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetchProfile(), refetchAccount()]);
-    setRefreshing(false);
+    try {
+      await Promise.all([refetchProfile(), refetchAccount()]);
+    } finally {
+      setRefreshing(false);
+    }
   }, [refetchProfile, refetchAccount]);
 
   const handleCreateAccount = async () => {
@@ -46,90 +48,101 @@ const Account = () => {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
-        <Loader2 size={40} color="#3b82f6" />
+      <View className="flex-1 items-center justify-center bg-[#f3f6fc] dark:bg-[#091321]">
+        <Loader2 size={40} color={primaryColor} />
       </View>
     );
   }
 
-  // State 1: No Account Found (404)
-  if ((error as any)?.status === 404 || !data?.account) {
+  const accountNotFound =
+    (!!error && "status" in error && error.status === 404) ||
+    (!error && !data?.account);
+
+  if (!data?.account) {
     return (
       <ScrollView
-        className="flex-1 bg-[#f1f7f4] dark:bg-[#0a1411]"
+        className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: "center",
           padding: 20,
         }}
       >
-        <View className="items-center text-center">
+        <View className="items-center">
           <View className="mb-8">
-            <View className="w-24 h-24 bg-[#159b7c] rounded-[2rem] items-center justify-center shadow-lg shadow-blue-500/40">
-              <Sparkles size={40} color="#ffffff" />
-            </View>
+            <BrandLogo />
           </View>
 
-          <Text className="text-4xl font-black text-gray-900 dark:text-white mb-4 text-center tracking-tight">
-            Elevate Your{" "}
-            <Text className="text-[#13866e] dark:text-[#13866e]">Finance</Text>
+        <View className="mb-2 self-start rounded-full border border-blue-200 bg-blue-50 px-3 py-1 dark:border-blue-400/20 dark:bg-blue-400/10">
+          <Text className="text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
+            Your account
+          </Text>
+        </View>
+        <Text className="mb-3 self-start text-3xl font-black tracking-tight text-gray-950 dark:text-white">
+          {accountNotFound ? "Open your account" : "Account unavailable"}
+        </Text>
+
+        <Text className="mb-7 self-start text-sm leading-6 text-gray-500 dark:text-gray-400">
+          {accountNotFound
+            ? "Open a NeuroBank account to manage your balance and make transfers."
+            : "We could not load your account details. Please try again."}
           </Text>
 
-          <Text className="text-gray-500 dark:text-gray-400 text-center mb-10 leading-relaxed font-medium">
-            Join the elite circle of NeuroBank users and unlock a new dimension
-            of digital banking.
-          </Text>
-
-          <View className="w-full gap-4 mb-12">
-            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#13251e] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
-              <View className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 items-center justify-center">
-                <ShieldCheck size={24} color="#10b981" />
+        {accountNotFound && <View className="mb-7 w-full gap-3">
+          <View className="flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-[#111d2d]">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-blue-600 dark:bg-blue-500">
+              <ShieldCheck size={19} color="#ffffff" />
               </View>
-              <View className="items-center">
-                <Text className="font-bold text-sm text-gray-900 dark:text-white mb-1">
-                  Elite Security
+            <View className="flex-1">
+              <Text className="mb-1 text-sm font-bold text-gray-900 dark:text-white">
+                  Account overview
                 </Text>
-                <Text className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  Military-grade protection for your wealth.
+              <Text className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+                  See your balance, account number, and account status.
                 </Text>
               </View>
             </View>
 
-            <View className="p-6 rounded-[2.5rem] bg-white dark:bg-[#13251e] border border-gray-100 dark:border-white/5 items-center gap-4 shadow-sm">
-              <View className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-[#20a883]/10 items-center justify-center">
-                <Zap size={24} color="#3b82f6" />
+          <View className="flex-row items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-[#111d2d]">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-blue-600 dark:bg-blue-500">
+              <Zap size={19} color="#ffffff" />
               </View>
-              <View className="items-center">
-                <Text className="font-bold text-sm text-gray-900 dark:text-white mb-1">
-                  Instant Scale
+            <View className="flex-1">
+              <Text className="mb-1 text-sm font-bold text-gray-900 dark:text-white">
+                  Simple transfers
                 </Text>
-                <Text className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  Deploy capital globally in milliseconds.
+              <Text className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+                  Review recipient details before confirming a transfer.
                 </Text>
               </View>
             </View>
-          </View>
+        </View>}
 
+        {createError && accountNotFound && (
+          <Text accessibilityRole="alert" className="mb-4 text-center text-sm text-red-600 dark:text-red-300">
+            We could not create your account. Please try again.
+          </Text>
+        )}
           <Pressable
-            onPress={handleCreateAccount}
+          onPress={accountNotFound ? handleCreateAccount : () => refetchAccount()}
             disabled={isCreating}
-            className={`flex-row items-center justify-center gap-3 w-full py-5 rounded-[2rem] shadow-md ${
-              isCreating ? "bg-gray-400" : "bg-gray-900 dark:bg-white"
+          className={`w-full flex-row items-center justify-center gap-3 rounded-xl py-4 shadow-md ${
+            isCreating ? "bg-blue-400" : "bg-blue-600 dark:bg-blue-500"
             }`}
           >
             {isCreating ? (
               <Loader2
                 size={24}
-                color={colorScheme === "dark" ? "#000000" : "#ffffff"}
+                color="#ffffff"
               />
             ) : (
               <>
-                <Text className="text-white dark:text-black font-black text-base">
-                  Generate Portfolio
+                <Text className="text-base font-extrabold text-white">
+                  {accountNotFound ? "Create account" : "Try again"}
                 </Text>
                 <ArrowRight
                   size={20}
-                  color={colorScheme === "dark" ? "#000000" : "#ffffff"}
+                  color="#ffffff"
                 />
               </>
             )}
@@ -139,240 +152,169 @@ const Account = () => {
     );
   }
 
-  // State 2: Account Exists
   const account = data.account;
+  const accountIsActive =
+    String(account.status || "Active").toLowerCase() === "active";
+  const accountTitle =
+    account.accountType === "saving" ? "Savings account" : "Everyday account";
+  const accountNumber = String(account.accountNumber || "");
+  const formattedAccountNumber =
+    accountNumber.match(/.{1,4}/g)?.join(" ") || accountNumber;
+  const currency = /^[A-Z]{3}$/.test(account.currency || "")
+    ? account.currency
+    : "INR";
+  const formattedBalance = Number(account.balance || 0).toLocaleString("en-IN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f1f7f4] dark:bg-[#0a1411]"
+      className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      <View className="p-5 md:p-8 lg:p-12 mt-5">
+      <View className="mt-5 p-5 md:p-8 lg:p-12">
         {/* Header Section */}
-        <View className="flex-row items-center justify-between mb-8">
+        <View className="mb-6 flex-row flex-wrap items-end justify-between gap-3">
           <View>
-            <Text className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-              Main Vault
+            <Text className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
+              Your banking at a glance
             </Text>
-            <Text className="text-sm text-gray-500 font-medium mt-1">
-              Manage your primary assets and liquidity
+            <Text className="text-3xl font-black tracking-tight text-gray-950 dark:text-white">
+              My account
+            </Text>
+            <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Account information and available balance.
             </Text>
           </View>
-          <View className="flex-row items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <View className="w-1.5 h-1.5 rounded-full bg-emerald-500"></View>
-            <Text className="text-emerald-500 text-[9px] font-black uppercase tracking-[0.2em]">
-              {account.status}
+          <View className={`flex-row items-center gap-2 rounded-xl border px-3 py-1.5 ${
+            accountIsActive
+              ? "border-emerald-200 bg-emerald-50 dark:border-emerald-400/20 dark:bg-emerald-400/10"
+              : "border-gray-200 bg-gray-100 dark:border-white/10 dark:bg-white/10"
+          }`}>
+            <View className={`h-1.5 w-1.5 rounded-full ${
+              accountIsActive ? "bg-emerald-500" : "bg-gray-500 dark:bg-gray-300"
+            }`} />
+            <Text className={`text-[9px] font-black uppercase tracking-[0.2em] ${
+              accountIsActive ? "text-emerald-700 dark:text-emerald-300" : "text-gray-700 dark:text-gray-200"
+            }`}>
+              {account.status || "Active"}
             </Text>
           </View>
         </View>
 
-        {/* Onyx Reserve Account Card */}
-        <View className="bg-[#05070a] rounded-[2.5rem] p-6 shadow-2xl mb-8 overflow-hidden">
-          <View className="flex-row justify-between items-start mb-10">
-            <View className="flex-row items-center gap-4">
-              <View className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 items-center justify-center">
-                <Sparkles size={24} color="#60a5fa" />
-              </View>
+        <View className="relative mb-5 min-h-[300px] overflow-hidden rounded-[28px] border border-blue-200/10 bg-[#111d2d] p-6 shadow-2xl">
+        <View className="absolute -right-14 -top-20 h-64 w-64 rounded-full border border-blue-200/15" />
+        <View className="absolute -right-2 -top-14 h-48 w-48 rounded-full border border-white/[0.06]" />
+        <View className="absolute -right-10 top-4 h-40 w-40 rounded-full bg-blue-500/10" />
+          <View className="flex-1 justify-between">
+            <View className="flex-row items-start justify-between gap-3">
               <View>
-                <Text className="text-[9px] text-white/50 font-black uppercase tracking-[0.4em] mb-1">
-                  NeuroBank
+                <BrandLogo inverse compact />
+                <Text className="mt-3 text-xs font-medium text-white/55">
+                  {accountTitle}
                 </Text>
-                <Text className="text-xl font-black text-white tracking-tight">
-                  Onyx Reserve
+              </View>
+              <View className={`rounded-full border px-3 py-1.5 ${
+                accountIsActive
+                  ? "border-emerald-300/25 bg-emerald-400/10"
+                  : "border-white/15 bg-white/[0.06]"
+              }`}>
+                <Text className={`text-[9px] font-bold uppercase tracking-widest ${
+                  accountIsActive ? "text-emerald-100" : "text-white/75"
+                }`}>
+                  {account.status || "Active"}
                 </Text>
               </View>
             </View>
-            <View className="px-2 py-1 rounded-lg bg-[#20a883]/20 border border-[#20a883]/30">
-              <Text className="text-[8px] font-black text-blue-400 uppercase tracking-widest">
-                Elite
-              </Text>
-            </View>
-          </View>
 
-          <View className="space-y-6 mb-8">
-            <View>
-              <Text className="text-[9px] text-white/40 font-black uppercase tracking-[0.3em] mb-1.5">
-                Cardholder
+            <View className="py-7">
+              <Text className="mb-1.5 text-[9px] font-black uppercase tracking-[0.18em] text-white/45">
+                Available balance
               </Text>
-              <Text className="text-base font-bold text-white tracking-wide uppercase">
-                {profile?.user?.fullName?.firstName}{" "}
-                {profile?.user?.fullName?.lastName}
+              <Text className="text-4xl font-black tracking-tight text-white">
+                {formattedBalance}
               </Text>
             </View>
 
-            <View>
-              <Text className="text-[9px] text-white/40 font-black uppercase tracking-[0.3em] mb-2">
-                Available Liquidity
-              </Text>
-              <View className="flex-row items-baseline gap-2">
-                <Text className="text-xl text-white/30 font-black tracking-tighter">
-                  {account.currency === "INR" ? "₹" : "$"}
+            <View className="flex-row flex-wrap justify-between gap-4 border-t border-white/10 pt-4">
+              <View className="flex-1">
+                <Text className="mb-1 text-[8px] font-black uppercase tracking-[0.16em] text-white/40">
+                  Account holder
                 </Text>
-                <Text className="text-4xl font-black tracking-tighter text-white">
-                  {account.balance.toLocaleString("en-IN")}
-                  <Text className="text-xl text-white/50">.00</Text>
+                <Text className="text-xs font-semibold uppercase tracking-wide text-white">
+                  {profile?.user?.fullName?.firstName || "—"}{" "}
+                  {profile?.user?.fullName?.lastName || ""}
+                </Text>
+              </View>
+              <View className="items-end">
+                <Text className="mb-1 text-[8px] font-black uppercase tracking-[0.16em] text-white/40">
+                  Account number
+                </Text>
+                <Text className="font-mono text-xs font-bold tracking-widest text-white">
+                  {formattedAccountNumber || "—"}
                 </Text>
               </View>
             </View>
-          </View>
-
-          <View className="bg-white/5 border border-white/10 rounded-2xl p-4 self-start">
-            <Text className="text-[8px] text-white/40 uppercase font-black tracking-widest mb-1.5">
-              Vault Identifier
-            </Text>
-            <Text className="text-sm font-mono font-black text-white tracking-[0.2em]">
-              {account.accountNumber.match(/.{1,4}/g)?.join(" ") ||
-                account.accountNumber}
-            </Text>
           </View>
         </View>
 
-        {/* Balance & Stats Overview */}
-        <View className="bg-[#0a0c14] rounded-[2rem] border border-gray-800 p-6 shadow-md mb-8">
-          <View className="flex-row items-center justify-between gap-4">
-            <View>
-              <Text className="text-[10px] text-gray-500 font-black uppercase tracking-[0.2em] mb-2">
-                Available Balance
-              </Text>
-              <View className="flex-row items-baseline gap-2">
-                <Text className="text-xs text-gray-500 font-bold uppercase tracking-widest">
-                  {account.currency}
-                </Text>
-                <Text className="text-3xl font-black text-white tracking-tighter">
-                  {account.balance.toLocaleString("en-IN", {
-                    minimumFractionDigits: 2,
-                  })}
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              onPress={() => router.push("/(tabs)/transfer")}
-              className="bg-[#1a1d2d] px-5 py-3 rounded-xl border border-white/10"
-            >
-              <Text className="text-white font-bold text-xs">Send Money</Text>
-            </Pressable>
+        <View className="mb-8 flex-row items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-[#111d2d]">
+          <View className="flex-1">
+            <Text className="text-sm font-bold text-gray-900 dark:text-white">
+              Ready to move money?
+            </Text>
+            <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Review and confirm a transfer in a few steps.
+            </Text>
           </View>
+          <Pressable
+            onPress={() => router.push("/(tabs)/transfer")}
+            className="rounded-xl bg-blue-600 px-4 py-3 dark:bg-blue-500"
+          >
+            <Text className="text-xs font-bold text-white">
+              Send money
+            </Text>
+          </Pressable>
         </View>
 
-        {/* Account Details / Stats Grid */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-8 overflow-visible"
-        >
-          <View className="flex-row gap-4">
-            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
-              <View className="w-10 h-10 rounded-xl bg-emerald-500/10 items-center justify-center mb-4">
-                <TrendingUp size={20} color="#10b981" />
-              </View>
-              <Text className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">
-                Nominal Rate
-              </Text>
-              <Text className="text-lg font-black text-gray-900 dark:text-white uppercase">
-                4.25%
-              </Text>
-            </View>
-
-            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36">
-              <View className="w-10 h-10 rounded-xl bg-[#20a883]/10 items-center justify-center mb-4">
-                <Globe size={20} color="#3b82f6" />
-              </View>
-              <Text className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">
-                Liquidity
-              </Text>
-              <Text className="text-lg font-black text-gray-900 dark:text-white uppercase">
-                Liquid
-              </Text>
-            </View>
-
-            <View className="bg-white dark:bg-[#13251e] p-6 rounded-[2rem] border border-gray-100 dark:border-white/5 shadow-sm w-36 mr-4">
-              <View className="w-10 h-10 rounded-xl bg-amber-500/10 items-center justify-center mb-4">
-                <Wallet size={20} color="#f59e0b" />
-              </View>
-              <Text className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-1">
-                Reserve Limit
-              </Text>
-              <Text className="text-lg font-black text-gray-900 dark:text-white uppercase">
-                ∞
-              </Text>
-            </View>
+        <View className="mb-8 rounded-[2rem] border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#111d2d]">
+          <View className="mb-5">
+            <Text className="text-lg font-black text-gray-900 dark:text-white">Account details</Text>
+            <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">Your account information at a glance</Text>
           </View>
-        </ScrollView>
-
-        {/* Security Matrix */}
-        <View className="bg-white dark:bg-[#13251e] rounded-[2.5rem] border border-gray-100 dark:border-white/5 p-6 shadow-sm mb-8">
-          <Text className="text-xs font-black text-gray-900 dark:text-white mb-6 uppercase tracking-[0.3em]">
-            Security Matrix
-          </Text>
-          <View className="gap-3">
+          <View className="flex-row flex-wrap gap-3">
             {[
-              {
-                label: "Biometric Key",
-                icon: Fingerprint,
-                colorClass: "bg-[#20a883]/10",
-                colorCode: "#3b82f6",
-                active: true,
-              },
-              {
-                label: "Geo-Lock",
-                icon: Globe,
-                colorClass: "bg-emerald-500/10",
-                colorCode: "#10b981",
-                active: true,
-              },
-              {
-                label: "Freeze Assets",
-                icon: Lock,
-                colorClass: "bg-red-500/10",
-                colorCode: "#ef4444",
-                active: false,
-              },
-            ].map((tool, i) => (
-              <View
-                key={i}
-                className="flex-row items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-white/[0.03]"
-              >
-                <View className="flex-row items-center gap-3">
-                  <View
-                    className={`w-10 h-10 rounded-xl ${tool.colorClass} items-center justify-center`}
-                  >
-                    <tool.icon size={20} color={tool.colorCode} />
-                  </View>
-                  <Text className="text-sm font-black tracking-tight text-gray-700 dark:text-gray-300">
-                    {tool.label}
-                  </Text>
+              { label: "Account type", value: account.accountType || "Personal", icon: CreditCard },
+              { label: "Currency", value: account.currency || "INR", icon: Globe },
+              { label: "Status", value: account.status || "Active", icon: ShieldCheck },
+            ].map(({ label, value, icon: Icon }) => (
+              <View key={label} className="min-w-[30%] flex-1 rounded-2xl border border-gray-100 bg-gray-50 p-4 dark:border-white/5 dark:bg-white/[0.04]">
+                <View className={`mb-4 h-9 w-9 items-center justify-center rounded-xl ${
+                  label === "Status" && accountIsActive
+                    ? "bg-emerald-600 dark:bg-emerald-500"
+                    : "bg-blue-600 dark:bg-blue-500"
+                }`}>
+                  <Icon size={17} color="#ffffff" />
                 </View>
-                <View
-                  className={`w-10 h-5 rounded-full p-1 justify-center ${tool.active ? "bg-emerald-500" : "bg-gray-300 dark:bg-white/10"}`}
-                >
-                  <View
-                    className={`w-3 h-3 bg-white rounded-full ${tool.active ? "self-end" : "self-start"}`}
-                  ></View>
-                </View>
+                <Text className="text-[9px] font-black uppercase tracking-widest text-gray-400">{label}</Text>
+                <Text className="mt-1 text-sm font-bold capitalize text-gray-900 dark:text-white">{value}</Text>
               </View>
             ))}
           </View>
         </View>
 
-        {/* Alpha Prime Upgrade */}
-        <View className="bg-blue-700 rounded-[2.5rem] p-6 shadow-md overflow-hidden relative">
-          <View className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10"></View>
-          <Sparkles size={24} color="#ffffff" className="mb-4 opacity-40" />
-          <Text className="text-xl font-black mb-2 text-white">
-            Upgrade to{"\n"}Alpha Prime
-          </Text>
-          <Text className="text-white/70 text-xs mb-6 font-medium">
-            Join our exclusive tier for institutional-grade features and zero
-            fees.
-          </Text>
-          <Pressable className="w-full py-4 rounded-xl bg-white items-center justify-center">
-            <Text className="text-blue-700 font-black text-[10px] uppercase tracking-widest">
-              Claim Invitation
-            </Text>
-          </Pressable>
+        <View className="flex-row items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
+          <ShieldCheck size={18} color={primaryColor} />
+          <View className="flex-1">
+            <Text className="text-sm font-bold text-gray-900 dark:text-white">Keep your account details private</Text>
+            <Text className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">Only share account information with people or services you trust.</Text>
+          </View>
         </View>
       </View>
     </ScrollView>

@@ -1,36 +1,31 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "nativewind";
 
-export const MOBILE_ACCENTS = {
-  mint: { label: "Mint", color: "#20b89a" },
-  blue: { label: "Ocean", color: "#3b82f6" },
-  violet: { label: "Violet", color: "#8b5cf6" },
-  rose: { label: "Rose", color: "#f43f5e" },
-  amber: { label: "Amber", color: "#d97706" },
+type ColorMode = "light" | "dark";
+type ThemePreferencesValue = {
+  colorScheme: "light" | "dark" | undefined;
+  setMode: (mode: ColorMode) => Promise<void>;
+  ready: boolean;
 };
 
-const ThemePreferencesContext = createContext(null);
+const ThemePreferencesContext = createContext<ThemePreferencesValue | null>(null);
 
-export const ThemePreferencesProvider = ({ children }) => {
+export const ThemePreferencesProvider = ({ children }: { children: ReactNode }) => {
   const { colorScheme, setColorScheme } = useColorScheme();
-  const [accent, setAccentState] = useState("mint");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     const restore = async () => {
       try {
-        const [savedMode, savedAccent] = await AsyncStorage.multiGet([
-          "neurobank-theme-mode",
-          "neurobank-theme-accent",
-        ]);
+        const savedMode = await AsyncStorage.getItem("neurobank-theme-mode");
         if (!mounted) return;
-        if (savedMode[1] === "light" || savedMode[1] === "dark") {
-          setColorScheme(savedMode[1]);
-        }
-        if (savedAccent[1] && Object.prototype.hasOwnProperty.call(MOBILE_ACCENTS, savedAccent[1])) {
-          setAccentState(savedAccent[1]);
+        if (savedMode === "light" || savedMode === "dark") {
+          setColorScheme(savedMode);
+        } else {
+          setColorScheme("light");
         }
       } catch (error) {
         console.warn("Unable to restore theme preferences:", error);
@@ -42,28 +37,18 @@ export const ThemePreferencesProvider = ({ children }) => {
     return () => { mounted = false; };
   }, [setColorScheme]);
 
-  const setMode = async (mode) => {
+  const setMode = async (mode: ColorMode) => {
     if (mode !== "light" && mode !== "dark") return;
     setColorScheme(mode);
     try { await AsyncStorage.setItem("neurobank-theme-mode", mode); }
     catch (error) { console.warn("Unable to save theme mode:", error); }
   };
 
-  const setAccent = async (key) => {
-    if (!Object.prototype.hasOwnProperty.call(MOBILE_ACCENTS, key)) return;
-    setAccentState(key);
-    try { await AsyncStorage.setItem("neurobank-theme-accent", key); }
-    catch (error) { console.warn("Unable to save accent color:", error); }
-  };
-
   const value = useMemo(() => ({
     colorScheme,
-    accent,
-    accentColor: MOBILE_ACCENTS[accent].color,
     setMode,
-    setAccent,
     ready,
-  }), [colorScheme, accent, ready]);
+  }), [colorScheme, ready]);
 
   return (
     <ThemePreferencesContext.Provider value={value}>

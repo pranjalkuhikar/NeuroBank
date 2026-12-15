@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Sparkles, Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
+import AuthLayout from "../components/AuthLayout";
 import { useLoginMutation } from "../services/auth.api";
+
+const inputClassName =
+  "block w-full rounded-xl border border-[#e1e8f2] bg-[#fafafa] py-3 pl-11 pr-4 text-sm text-[#172338] outline-none transition placeholder:text-[#a3a3a3] focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 dark:border-[#2a3d58] dark:bg-[#0b1728] dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-400/10";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
   const navigate = useNavigate();
   const [login, { isLoading, error: apiError }] = useLoginMutation();
@@ -31,106 +36,100 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0c0f1a] flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
-      {/* Background glowing effects */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-blue-600/10 dark:bg-blue-600/20 rounded-full blur-[100px] mix-blend-screen pointer-events-none"></div>
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-indigo-600/10 dark:bg-indigo-600/20 rounded-full blur-[100px] mix-blend-screen pointer-events-none"></div>
-
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-10">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
-            <Sparkles className="w-6 h-6 text-white" />
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to continue to your secure banking dashboard."
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label
+            htmlFor="email"
+            className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[#555555] dark:text-[#c2c2c2]"
+          >
+            Email address
+          </label>
+          <div className="relative">
+            <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a8a]" />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputClassName}
+              placeholder="you@example.com"
+            />
           </div>
-          <span className="font-bold text-3xl tracking-wide text-gray-900 dark:text-white">
-            NeuroBank
-          </span>
         </div>
 
-        <div className="glass-card rounded-3xl p-8 border border-gray-200 dark:border-white/5 relative z-10">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            Welcome Back
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mb-8">
-            Sign in to your account to continue
-          </p>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-[#232738] rounded-xl bg-white dark:bg-[#0f1221] text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all shadow-sm dark:shadow-none"
-                  placeholder="you@example.com"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-gray-600 dark:text-gray-300">
-                  Password
-                </label>
-                <a
-                  href="#"
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
-                >
-                  Forgot password?
-                </a>
-              </div>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-                </div>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-[#232738] rounded-xl bg-white dark:bg-[#0f1221] text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all shadow-sm dark:shadow-none"
-                  placeholder="••••••••"
-                />
-              </div>
-            </div>
-
-            {(formError || apiError) && (
-              <div className="text-red-500 text-sm mt-2">
-                {formError ||
-                  apiError?.data?.message ||
-                  "Login failed. Please check your credentials."}
-              </div>
-            )}
-
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#555555] dark:text-[#c2c2c2]"
+            >
+              Password
+            </label>
+            <a
+              href="#"
+              className="text-xs font-medium text-[#737373] underline-offset-4 hover:text-black hover:underline dark:text-[#a3a3a3] dark:hover:text-white"
+            >
+              Forgot password?
+            </a>
+          </div>
+          <div className="relative">
+            <Lock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a8a]" />
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={`${inputClassName} pr-12`}
+              placeholder="Enter your password"
+            />
             <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-md dark:shadow-lg dark:shadow-blue-500/25 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all group"
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              className="absolute inset-y-0 right-0 flex items-center px-4 text-[#737373] hover:text-black dark:text-[#a3a3a3] dark:hover:text-white"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
             >
-              {isLoading ? "Signing in..." : "Sign in to Dashboard"}
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-          </form>
-
-          <p className="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">
-            Don't have an account?{" "}
-            <Link
-              to="/register"
-              className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
-            >
-              Create one now
-            </Link>
-          </p>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {(formError || apiError) && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {formError ||
+              apiError?.data?.message ||
+              "Login failed. Please check your credentials."}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="group mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus:ring-blue-400/20"
+        >
+          {isLoading ? "Signing in..." : "Sign in"}
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        </button>
+      </form>
+
+      <p className="mt-7 text-center text-sm text-[#737373] dark:text-[#a3a3a3]">
+        New to NeuroBank?{" "}
+        <Link
+          to="/register"
+          className="font-semibold text-[#111111] underline underline-offset-4 dark:text-white"
+        >
+          Create an account
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 

@@ -1,12 +1,19 @@
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs, Redirect } from "expo-router";
+import {
+  ArrowLeftRight,
+  CreditCard,
+  LayoutDashboard,
+  UserRound,
+  WalletCards,
+} from "lucide-react-native";
 import { useProfileQuery } from "../../services/auth.api.js";
 import { useThemePreferences } from "../../context/ThemePreferences";
 import { View, Text } from "react-native";
 
 export default function TabLayout() {
-  const { accentColor } = useThemePreferences();
-
+  const { colorScheme } = useThemePreferences();
+  const isDark = colorScheme === "dark";
+  const activeColor = isDark ? "#60a5fa" : "#2563eb";
   const {
     data: user,
     isLoading,
@@ -20,65 +27,68 @@ export default function TabLayout() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#f8fafc] dark:bg-[#050714] items-center justify-center">
-        <Text className="dark:text-white font-bold">Loading...</Text>
+      <View className="flex-1 items-center justify-center bg-[#f3f6fc] dark:bg-[#091321]">
+        <Text className="font-semibold text-gray-700 dark:text-gray-300">Loading your bank...</Text>
       </View>
     );
   }
 
-  if (isError || !user) {
-    return <Redirect href="/login" />;
-  }
-
-  const activeColor = accentColor;
+  if (isError || !user) return <Redirect href="/login" />;
 
   return (
     <Tabs
-      screenOptions={{ tabBarActiveTintColor: activeColor, headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: isDark ? "#8a8a8a" : "#737373",
+        tabBarStyle: {
+          height: 66,
+          paddingTop: 7,
+          paddingBottom: 8,
+          backgroundColor: isDark ? "#091321" : "#ffffff",
+          borderTopColor: isDark ? "#25344a" : "#e1e8f2",
+          elevation: 0,
+        },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: "600",
+          marginTop: 1,
+        },
+      }}
     >
       <Tabs.Screen
         name="dashboard"
         options={{
-          title: "Dashboard",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="home" color={color} />
-          ),
+          title: "Home",
+          tabBarIcon: ({ color }) => <LayoutDashboard size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="account"
         options={{
           title: "Account",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="address-book" color={color} />
-          ),
+          tabBarIcon: ({ color }) => <WalletCards size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="transfer"
         options={{
           title: "Transfer",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="exchange" color={color} />
-          ),
+          tabBarIcon: ({ color }) => <ArrowLeftRight size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
-          title: "History",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="history" color={color} />
-          ),
+          title: "Activity",
+          tabBarIcon: ({ color }) => <CreditCard size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => (
-            <FontAwesome size={28} name="user" color={color} />
-          ),
+          tabBarIcon: ({ color }) => <UserRound size={20} color={color} />,
         }}
       />
     </Tabs>

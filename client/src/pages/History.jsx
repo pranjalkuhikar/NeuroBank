@@ -1,252 +1,272 @@
-import React from "react";
-import { 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  Search, 
-  Filter, 
-  Download, 
-  Calendar,
-  Clock,
-  MoreVertical,
-  Menu,
-  ShieldCheck,
+import { createElement, useState } from "react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
   Building2,
-  RefreshCcw,
-  Loader2
+  CalendarDays,
+  Clock3,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import { useGetAccountQuery } from "../services/account.api";
 import { useGetHistoryQuery } from "../services/transition.api";
 
-const History = ({ onMenuClick }) => {
-  const { data: accountData, isLoading: isAccountLoading } = useGetAccountQuery();
-  const accountId = accountData?.account?._id;
-
-  const { data: historyData, isLoading: isHistoryLoading, refetch } = useGetHistoryQuery(accountId, {
-    skip: !accountId,
+const formatMoney = (amount) =>
+  Number(amount || 0).toLocaleString("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
   });
 
+const formatDate = (dateString) =>
+  new Date(dateString).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const formatTime = (dateString) =>
+  new Date(dateString).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+const History = () => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const { data: accountData, isLoading: isAccountLoading } = useGetAccountQuery();
+  const account = accountData?.account;
+  const accountId = account?._id;
+  const {
+    data: historyData,
+    isLoading: isHistoryLoading,
+    isFetching,
+    refetch,
+  } = useGetHistoryQuery(accountId, { skip: !accountId });
   const transactions = historyData?.transitions || [];
+  const normalizedQuery = searchTerm.trim().toLowerCase();
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
+  const visibleTransactions = transactions.filter((tx) => {
+    if (!normalizedQuery) return true;
+    const isDebit =
+      String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
+    const otherAccount = isDebit ? tx.toAccount : tx.fromAccount;
+    return [
+      tx._id,
+      tx.status,
+      tx.amount,
+      isDebit ? "money sent outbound debit" : "money received inbound credit",
+      otherAccount?.accountNumber,
+      formatDate(tx.createdAt),
+    ].some((value) => String(value || "").toLowerCase().includes(normalizedQuery));
+  });
 
-  const formatTime = (dateString) => {
-    return new Date(dateString).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const completedTransactions = transactions.filter(
+    (tx) => tx.status === "completed",
+  );
+  const moneyIn = completedTransactions
+    .filter(
+      (tx) =>
+        String(tx.toAccount?._id || tx.toAccount) === String(accountId),
+    )
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const moneyOut = completedTransactions
+    .filter(
+      (tx) =>
+        String(tx.fromAccount?._id || tx.fromAccount) === String(accountId),
+    )
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 
   if (isAccountLoading || isHistoryLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
-        <div className="relative">
-          <div className="absolute inset-0 bg-[#c9eadb]0/20 blur-2xl rounded-full animate-pulse"></div>
-          <Loader2 className="w-10 h-10 text-[#13866e] animate-spin relative z-10" />
-        </div>
-      </div>
+      <main className="app-content flex flex-1 items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600 dark:border-blue-300/10 dark:border-t-blue-400" />
+      </main>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411] transition-colors duration-300">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={onMenuClick}
-              className="md:hidden w-12 h-12 flex items-center justify-center rounded-2xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 shadow-sm"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+    <main className="app-content flex-1">
+      <div className="mx-auto max-w-[1400px]">
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
+              Account activity
+            </p>
+            <h1 className="text-3xl font-extrabold tracking-[-0.05em] text-gray-950 dark:text-white sm:text-[38px]">
+              Transactions
+            </h1>
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+              Review money moving in and out of your account.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:opacity-60 dark:border-white/10 dark:bg-[#111d2d] dark:text-gray-200 dark:hover:border-blue-400/30 dark:hover:bg-blue-400/10 dark:hover:text-blue-200"
+          >
+            <RefreshCw className={`h-4 w-4 text-blue-600 dark:text-blue-300 ${isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </header>
+
+        <section className="mb-5 grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              label: "Transactions",
+              value: String(transactions.length),
+              detail: "Recent account activity",
+              icon: Wallet,
+              accent: "bg-blue-600 dark:bg-blue-500",
+            },
+            {
+              label: "Money received",
+              value: formatMoney(moneyIn),
+              detail: "Completed incoming transfers",
+              icon: ArrowDownLeft,
+              accent: "bg-emerald-600 dark:bg-emerald-500",
+            },
+            {
+              label: "Money sent",
+              value: formatMoney(moneyOut),
+              detail: "Completed outgoing transfers",
+              icon: ArrowUpRight,
+              accent: "bg-indigo-600 dark:bg-indigo-500",
+            },
+          ].map(({ label, value, detail, icon, accent }) => (
+            <section key={label} className="app-card flex items-center gap-4 p-4 sm:p-5">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-md shadow-blue-900/10 ${accent}`}>
+                {createElement(icon, { className: "h-5 w-5" })}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-gray-500 dark:text-gray-400">
+                  {label}
+                </span>
+                <span className="mt-1 block truncate text-xl font-extrabold tracking-tight text-gray-950 dark:text-white">
+                  {value}
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] text-gray-400 dark:text-gray-500">
+                  {detail}
+                </span>
+              </span>
+            </section>
+          ))}
+        </section>
+
+        <section className="app-card overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-gray-100 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div>
-              <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-                Transaction Archive
+              <h2 className="text-base font-extrabold text-gray-950 dark:text-white">
+                Recent activity
               </h2>
-              <p className="text-sm text-gray-500 font-medium">
-                Comprehensive record of all ledger movements
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {visibleTransactions.length} of {transactions.length} transactions
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => refetch()}
-              className="p-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-gray-500 hover:text-[#13866e] transition-all shadow-sm group"
-              title="Refresh History"
-            >
-              <RefreshCcw className="w-5 h-5 group-active:rotate-180 transition-transform duration-500" />
-            </button>
-            <div className="relative group flex-1 md:w-64">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-[#13866e] transition-colors" />
-              <input 
-                type="text" 
-                placeholder="Search ledger..." 
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all shadow-sm"
+            <label className="relative block w-full sm:max-w-[320px]">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="search"
+                placeholder="Search amount, account or status"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                aria-label="Search transactions"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:focus:border-blue-400 dark:focus:bg-[#111d2d]"
               />
-            </div>
-            <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-[#e5f4ec] dark:bg-[#13251e] border border-[#cce7d9] dark:border-[#284638] text-sm font-bold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-all shadow-sm">
-              <Filter className="w-4 h-4" />
-              <span className="hidden sm:inline">Filters</span>
-            </button>
-            <button className="p-3 rounded-xl bg-[#159b7c] text-white hover:bg-[#117c64] transition-all shadow-lg shadow-blue-600/20">
-              <Download className="w-5 h-5" />
-            </button>
+            </label>
           </div>
-        </div>
 
-        {/* Desktop View Table */}
-        <div className="bg-[#e5f4ec] dark:bg-[#13251e] rounded-[40px] border border-gray-100 dark:border-white/5 overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-gray-100 dark:border-white/5">
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Transaction / ID</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] hidden sm:table-cell">Date & Time</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] hidden lg:table-cell">Account Details</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Amount</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Status</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50 dark:divide-white/[0.03]">
-                {transactions.length > 0 ? (
-                  transactions.map((tx) => {
-                    const isDebit = String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
-                    return (
-                      <tr 
-                        key={tx._id} 
-                        className="group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors"
-                      >
-                        <td className="px-8 py-6">
-                          <div className="flex items-center gap-4">
-                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${
-                              isDebit 
-                                ? "bg-red-50 dark:bg-red-500/10 text-red-600" 
-                                : "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
-                            }`}>
-                              {isDebit ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />}
-                            </div>
-                            <div>
-                              <p className="text-sm font-black text-gray-900 dark:text-white">
-                                {isDebit ? "Funds Outbound" : "Inbound Credit"}
-                              </p>
-                              <p className="text-[10px] font-mono text-gray-400 uppercase tracking-tighter">
-                                TXN-{tx._id.slice(-8).toUpperCase()}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-8 py-6 hidden sm:table-cell">
-                          <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300">
-                              <Calendar className="w-3 h-3 text-gray-400" />
-                              {formatDate(tx.createdAt)}
-                            </div>
-                            <div className="flex items-center gap-2 text-[10px] font-medium text-gray-400">
-                              <Clock className="w-3 h-3" />
-                              {formatTime(tx.createdAt)}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-8 py-6 hidden lg:table-cell">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/5 flex items-center justify-center">
-                              <Building2 className="w-4 h-4 text-gray-400" />
-                            </div>
-                            <div className="max-w-[150px]">
-                              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">
-                                {isDebit ? "Recipient" : "Source"}
-                              </p>
-                              <p className="text-sm font-mono font-bold text-gray-700 dark:text-gray-300 truncate">
-                                {isDebit 
-                                  ? (tx.toAccount?.accountNumber || "External Vendor") 
-                                  : (tx.fromAccount?.accountNumber || "System Gen")}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-8 py-6">
-                          <p className={`text-base font-black tracking-tight ${
-                            isDebit ? "text-gray-900 dark:text-white" : "text-emerald-500"
-                          }`}>
-                            {isDebit ? "-" : "+"}
-                            {tx.amount.toLocaleString("en-IN", {
-                              style: "currency",
-                              currency: "INR",
-                            })}
-                          </p>
-                        </td>
-                        <td className="px-8 py-6">
-                          <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest ${
-                            tx.status === "completed" 
-                              ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-500/20 text-emerald-600" 
-                              : tx.status === "pending"
-                                ? "bg-amber-50 dark:bg-amber-500/10 border-amber-500/20 text-amber-600"
-                                : "bg-red-50 dark:bg-red-500/10 border-red-500/20 text-red-600"
-                          }`}>
-                            <div className={`w-1.5 h-1.5 rounded-full ${
-                              tx.status === "completed" ? "bg-emerald-500" : tx.status === "pending" ? "bg-amber-500" : "bg-red-500"
-                            } ${tx.status === "pending" ? "animate-pulse" : ""}`}></div>
-                            {tx.status}
-                          </div>
-                        </td>
-                        <td className="px-8 py-6 text-right">
-                          <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-400 transition-colors">
-                            <MoreVertical className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan="6" className="px-8 py-20 text-center">
-                      <div className="flex flex-col items-center gap-4 text-gray-400">
-                        <div className="w-16 h-16 rounded-3xl bg-gray-50 dark:bg-white/5 flex items-center justify-center">
-                          <Search className="w-8 h-8 opacity-20" />
-                        </div>
-                        <p className="font-bold text-sm">No ledger entries found</p>
-                        <p className="text-xs max-w-[200px]">All future transactions will automatically appear here once initiated.</p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          
-          {/* Pagination Placeholder */}
-          <div className="px-8 py-6 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-              Showing {transactions.length} of {transactions.length} entries
-            </p>
-            <div className="flex gap-2">
-              <button disabled className="px-4 py-2 rounded-xl border border-gray-100 dark:border-white/5 text-xs font-bold text-gray-400 disabled:opacity-50">Previous</button>
-              <button disabled className="px-4 py-2 rounded-xl border border-gray-100 dark:border-white/5 text-xs font-bold text-gray-400 disabled:opacity-50">Next</button>
+          {visibleTransactions.length ? (
+            <div className="divide-y divide-gray-100 dark:divide-white/[0.06]">
+              {visibleTransactions.map((tx) => {
+                const isDebit =
+                  String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
+                const otherAccount = isDebit ? tx.toAccount : tx.fromAccount;
+                const Icon = isDebit ? ArrowUpRight : ArrowDownLeft;
+                const status = String(tx.status || "unknown").toLowerCase();
+                const statusStyle =
+                  status === "completed"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                    : status === "pending"
+                      ? "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
+                      : "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300";
+                return (
+                  <article
+                    key={tx._id}
+                    className="flex flex-wrap items-center gap-3 px-4 py-4 transition hover:bg-blue-50/40 dark:hover:bg-white/[0.025] sm:flex-nowrap sm:gap-4 sm:px-5"
+                  >
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                      isDebit
+                        ? "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-200"
+                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                    }`}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-extrabold text-gray-900 dark:text-white">
+                        {isDebit ? "Money sent" : "Money received"}
+                      </span>
+                      <span className="mt-1 block truncate text-[11px] text-gray-500 dark:text-gray-400">
+                        {isDebit ? "To" : "From"}{" "}
+                        {otherAccount?.accountNumber
+                          ? `account ending ${String(otherAccount.accountNumber).slice(-4)}`
+                          : "NeuroBank account"}
+                      </span>
+                    </span>
+                    <span className="order-3 flex w-full items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400 sm:order-none sm:w-auto sm:flex-col sm:items-start sm:gap-1">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays className="h-3.5 w-3.5 text-gray-400" />
+                        {formatDate(tx.createdAt)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 sm:ml-5">
+                        <Clock3 className="h-3.5 w-3.5 text-gray-400" />
+                        {formatTime(tx.createdAt)}
+                      </span>
+                    </span>
+                    <span className="ml-auto text-right sm:ml-0 sm:min-w-[130px]">
+                      <span className="block whitespace-nowrap text-sm font-extrabold text-gray-950 dark:text-white">
+                        {isDebit ? "−" : "+"}
+                        {formatMoney(tx.amount)}
+                      </span>
+                      <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.12em] ${statusStyle}`}>
+                        {status}
+                      </span>
+                    </span>
+                  </article>
+                );
+              })}
             </div>
-          </div>
-        </div>
+          ) : (
+            <div className="px-6 py-16 text-center">
+              <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300">
+                <Search className="h-6 w-6" />
+              </span>
+              <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">
+                {searchTerm ? "No matching transactions" : "No transactions yet"}
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-5 text-gray-500 dark:text-gray-400">
+                {searchTerm
+                  ? "Try another account number, amount, or status."
+                  : "When you send or receive money, your activity will appear here."}
+              </p>
+            </div>
+          )}
+        </section>
 
-        {/* Security / System Footer */}
-        <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-6 px-4">
-          <div className="flex items-center gap-3 text-gray-400">
-            <ShieldCheck className="w-4 h-4" />
-            <p className="text-[10px] font-black uppercase tracking-widest">Quant-Level Encryption Active</p>
-          </div>
-          <div className="flex items-center gap-6">
-            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-[#13866e] transition-colors uppercase tracking-widest">Legal Disclosure</p>
-            <p className="text-[10px] font-bold text-gray-400 group cursor-pointer hover:text-[#13866e] transition-colors uppercase tracking-widest">Download API Logs</p>
-          </div>
+        <div className="mt-5 flex items-center justify-center gap-2 pb-2 text-[11px] font-medium text-gray-400 dark:text-gray-500">
+          <ShieldCheck className="h-4 w-4 text-blue-500 dark:text-blue-300" />
+          Your account activity is shown securely
+          {account?.accountNumber && (
+            <span className="hidden items-center gap-1.5 sm:inline-flex">
+              <Building2 className="ml-2 h-3.5 w-3.5" />
+              Account ending {String(account.accountNumber).slice(-4)}
+            </span>
+          )}
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

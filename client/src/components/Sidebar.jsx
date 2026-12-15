@@ -1,34 +1,41 @@
+import { useState } from "react";
+import { createElement } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { useTheme } from "../context/ThemeContext";
-import { useLogoutMutation, useProfileQuery } from "../services/auth.api";
-import { authApi } from "../services/auth.api";
+import { useProfileQuery, useLogoutMutation, authApi } from "../services/auth.api";
 import { accountApi } from "../services/account.api";
 import { transitionApi } from "../services/transition.api";
 import { useDispatch } from "react-redux";
 import {
   LayoutDashboard,
   CreditCard,
-  ArrowRightLeft,
+  ArrowLeftRight,
   History,
-  FileText,
-  Moon,
-  Sun,
-  Sparkles,
+  UserRound,
   LogOut,
-  X,
+  ChevronDown,
 } from "lucide-react";
+import BrandLogo from "./BrandLogo";
 
-const Sidebar = ({ isOpen, onClose }) => {
+const menuItems = [
+  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+  { icon: CreditCard, label: "Accounts", path: "/accounts" },
+  { icon: ArrowLeftRight, label: "Transfer", path: "/transfer" },
+  { icon: History, label: "Transactions", path: "/history" },
+];
+
+const Sidebar = () => {
   const [logout, { isLoading }] = useLogoutMutation();
   const { data: profile } = useProfileQuery();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
-  const { theme, setTheme } = useTheme();
+  const firstName = profile?.user?.fullName?.firstName || "there";
+  const initials = `${profile?.user?.fullName?.firstName?.[0] || ""}${profile?.user?.fullName?.lastName?.[0] || ""}` || "U";
 
   const handleLogout = async () => {
     try {
       await logout().unwrap();
-      // Reset all API states to clear cache for the next user
       dispatch(authApi.util.resetApiState());
       dispatch(accountApi.util.resetApiState());
       dispatch(transitionApi.util.resetApiState());
@@ -38,140 +45,113 @@ const Sidebar = ({ isOpen, onClose }) => {
     }
   };
 
-  const location = useLocation();
-  const menuItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: CreditCard, label: "Accounts", path: "/accounts" },
-    { icon: ArrowRightLeft, label: "Transfer", path: "/transfer" },
-    { icon: History, label: "History", path: "/history" },
-    { icon: FileText, label: "Profile", path: "/profile" },
-  ];
-
   return (
-    <>
-      {/* Mobile Overlay Background */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm"
-          onClick={onClose}
-        ></div>
-      )}
+    <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-[#091321]/90">
+      <div className="mx-auto flex min-h-[76px] max-w-[1500px] items-center gap-5 px-4 sm:px-6 lg:px-8">
+        <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
+          <BrandLogo compact />
+        </Link>
 
-      <div
-        className={`
-        fixed md:static inset-y-0 left-0 z-50
-        w-[280px] sm:w-80 h-screen bg-[#e5f4ec] dark:bg-[#13251e] border-r border-gray-200 dark:border-[#1f2335] flex flex-col p-6 
-        overflow-y-auto transform transition-transform duration-300 ease-in-out
-        ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
-      `}
-      >
-        <div className="flex items-center justify-between mb-10">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#159b7c] flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-xl tracking-wide text-gray-900 dark:text-white">
-              NeuroBank
-            </span>
-          </div>
-          <button
-            onClick={onClose}
-            className="md:hidden text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-          >
-            <X className="w-6 h-6" />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between bg-gray-50 dark:bg-[#15182a] p-3 rounded-2xl mb-8 border border-gray-100 dark:border-[#232738] transition-colors">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center shadow-inner">
-              <span className="text-white font-black text-lg">
-                {profile?.user?.fullName?.firstName?.charAt(0)?.toUpperCase() || "U"}
-              </span>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-medium tracking-wider mb-0.5">
-                {new Date().toLocaleDateString("en-US", {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-              <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                Welcome back,
-                <br />
-                {profile?.user?.fullName?.firstName}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                {profile?.user?.email || "guest@example.com"}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 pr-1 bg-[#e5f4ec] dark:bg-[#13251e] p-1 rounded-lg border border-gray-200 dark:border-[#1f2335]">
-            <button
-              onClick={() => setTheme("light")}
-              className={`p-1.5 rounded-md transition-colors ${theme === "light" ? "bg-gray-100 text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"}`}
-              title="Light Mode"
-            >
-              <Sun className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setTheme("dark")}
-              className={`p-1.5 rounded-md transition-colors ${theme === "dark" ? "bg-gray-100 text-gray-900 shadow-sm dark:bg-[#1a1d2d] dark:text-white" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"}`}
-              title="Dark Mode"
-            >
-              <Moon className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <nav className="flex-1 space-y-1">
-          {menuItems.map((item, index) => {
-            const isActive = location.pathname === item.path;
+        <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label="Main navigation">
+          {menuItems.map(({ icon, label, path }) => {
+            const active = location.pathname === path;
             return (
               <Link
-                key={index}
-                to={item.path}
-                onClick={onClose}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                  isActive
-                    ? "bg-[#c9eadb] text-blue-700 dark:bg-[#1e2235] dark:text-white font-medium"
-                    : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-[#1a1d2d] hover:text-gray-900 dark:hover:text-gray-200"
+                key={path}
+                to={path}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors ${
+                  active
+                    ? "bg-blue-600 text-white shadow-sm shadow-blue-900/15 dark:bg-blue-500 dark:text-white"
+                    : "text-gray-500 hover:bg-gray-100 hover:text-black dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
                 }`}
               >
-                <item.icon className="w-5 h-5" />
-                <span>{item.label}</span>
+                {createElement(icon, { className: "h-4 w-4" })}
+                {label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="mt-auto pt-6 space-y-4">
-          <div className="bg-linear-to-br from-[#159b7c] to-[#0f5f4c] rounded-2xl p-4 overflow-hidden relative cursor-pointer group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-16 -mt-16 transition-transform group-hover:scale-110"></div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="w-4 h-4 text-blue-200" />
-              <h4 className="font-semibold text-sm text-white">
-                Activate NeuroBank Pro
-              </h4>
-            </div>
-            <p className="text-xs text-blue-200/80">Elevate finances with AI</p>
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            <span
-              className={`font-medium text-sm ${isLoading ? "text-red-500/50" : "text-red-400"}`}
+        <div className="ml-auto flex items-center gap-2.5">
+          <span className="hidden text-right sm:block">
+            <span className="block text-[11px] leading-4 text-gray-500 dark:text-gray-400">Good to see you</span>
+            <span className="block text-[13px] font-bold leading-5 text-gray-900 dark:text-white">{firstName}</span>
+          </span>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((open) => !open)}
+              aria-expanded={profileMenuOpen}
+              aria-label="Open profile menu"
+              className={`flex items-center gap-2 rounded-full border bg-white p-1 pr-2.5 shadow-sm transition hover:border-blue-300 dark:bg-[#111d2d] ${
+                location.pathname === "/profile"
+                  ? "border-blue-300 dark:border-blue-400/40"
+                  : "border-gray-200 dark:border-white/10"
+              }`}
             >
-              {isLoading ? "Logging out..." : "Logout"}
-            </span>
-          </button>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 text-[12px] font-extrabold text-white shadow-sm shadow-blue-900/20 ring-2 ring-blue-100 dark:ring-blue-400/20">{initials}</span>
+              <ChevronDown className="hidden h-3.5 w-3.5 text-gray-500 sm:block dark:text-gray-400" />
+            </button>
+            {profileMenuOpen && (
+              <div className="absolute right-0 top-12 z-50 w-[min(288px,calc(100vw-2rem))] rounded-[20px] border border-gray-200 bg-white p-2.5 shadow-2xl shadow-gray-900/10 dark:border-white/10 dark:bg-[#111d2d] dark:shadow-black/30">
+                <div className="mb-1.5 flex items-center gap-3 rounded-2xl bg-gradient-to-br from-blue-50 to-slate-50 p-3 dark:from-blue-400/10 dark:to-white/[0.03]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 text-sm font-extrabold text-white shadow-md shadow-blue-900/20">
+                    {initials}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-extrabold text-gray-900 dark:text-white">
+                      {profile?.user?.fullName?.firstName || "Your profile"}{" "}
+                      {profile?.user?.fullName?.lastName || ""}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
+                      {profile?.user?.email || "NeuroBank member"}
+                    </span>
+                  </span>
+                </div>
+                <Link
+                  to="/profile"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-blue-50 hover:text-blue-800 dark:text-gray-200 dark:hover:bg-blue-400/10 dark:hover:text-blue-200"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <UserRound className="h-4 w-4" /> Profile & settings
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-gray-400" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoading}
+                  className="flex w-full items-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-left text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/15"
+                >
+                  <LogOut className="h-4 w-4" /> {isLoading ? "Signing out..." : "Sign out"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </>
+
+      <nav className="flex gap-1 overflow-x-auto border-t border-gray-200 px-4 py-2 lg:hidden dark:border-white/10 scrollbar-hide" aria-label="Main navigation">
+        {menuItems.map(({ icon, label, path }) => {
+          const active = location.pathname === path;
+          return (
+            <Link
+              key={path}
+              to={path}
+              className={`flex min-w-max items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                active ? "bg-blue-600 text-white dark:bg-blue-500" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"
+              }`}
+            >
+              {createElement(icon, { className: "h-4 w-4" })} {label}
+            </Link>
+          );
+        })}
+        <Link to="/profile" className={`flex min-w-max items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${location.pathname === "/profile" ? "bg-blue-600 text-white dark:bg-blue-500" : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"}`}>
+          <UserRound className="h-4 w-4" /> Profile
+        </Link>
+      </nav>
+    </header>
   );
 };
 

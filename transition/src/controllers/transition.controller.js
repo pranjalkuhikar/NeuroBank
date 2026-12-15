@@ -170,7 +170,7 @@ export const createTransition = async (req, res) => {
           { accountId: String(fromAccountObj._id), amount, transitionId: transition._id, type: "debit" },
           { accountId: String(toAccountObj._id), amount, transitionId: transition._id, type: "credit" },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       transition.status = "completed";
@@ -316,7 +316,7 @@ export const generateInitialFunds = async (req, res) => {
           { accountId: String(fromUserAccount._id), amount, transitionId: transition._id, type: "debit" },
           { accountId: String(toUserAccount._id), amount, transitionId: transition._id, type: "credit" },
         ],
-        { session },
+        { session, ordered: true },
       );
       transition.status = "completed";
       await transition.save({ session });

@@ -10,7 +10,8 @@ import {
 } from "react-native";
 import React, { useState } from "react";
 import { Link, router } from "expo-router";
-import { User, Mail, Lock, ArrowRight, Sparkles } from "lucide-react-native";
+import { User, Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react-native";
+import BrandLogo from "../components/BrandLogo";
 import { useRegisterMutation } from "../services/auth.api.js";
 
 const Register = () => {
@@ -18,6 +19,7 @@ const Register = () => {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [register, { isLoading, error }] = useRegisterMutation();
   const errData = (error as any)?.data;
@@ -47,9 +49,9 @@ const Register = () => {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc] dark:bg-[#050714]">
+    <SafeAreaView className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]">
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
         <ScrollView
@@ -62,22 +64,17 @@ const Register = () => {
           showsVerticalScrollIndicator={false}
         >
           {/* Logo Section */}
-          <View className="items-center justify-center mt-12 mb-10 flex-row gap-3">
-            <View className="w-12 h-12 bg-blue-600 rounded-xl items-center justify-center shadow-sm">
-              <Sparkles color="white" size={24} />
-            </View>
-            <Text className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-              NeuroBank
-            </Text>
+          <View className="items-center justify-center mt-8 mb-9">
+            <BrandLogo />
           </View>
 
           {/* Form Card */}
-          <View className="bg-white dark:bg-[#0f1221] rounded-[32px] p-6 shadow-sm border border-gray-100 dark:border-white/5">
-            <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-              Create Account
+          <View className="bg-white dark:bg-[#111d2d] rounded-[28px] p-6 shadow-sm border border-gray-200 dark:border-[#25344a]">
+            <Text className="text-3xl font-semibold tracking-tight text-black dark:text-white mb-2">
+              Open your account
             </Text>
-            <Text className="text-gray-500 dark:text-gray-400 mb-8">
-              Join the future of banking today
+            <Text className="text-gray-500 dark:text-gray-400 mb-8 leading-6">
+              A few details are all we need to get you started.
             </Text>
 
             {/* Name Fields Row */}
@@ -86,7 +83,7 @@ const Register = () => {
                 <Text className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                   First Name
                 </Text>
-                <View className="flex-row items-center border border-gray-200 dark:border-white/10 rounded-xl px-3 h-12 bg-white dark:bg-white/5 focus:border-blue-500 focus:bg-white dark:focus:bg-[#0f1221]">
+                <View className="flex-row items-center border border-gray-200 dark:border-[#2a3d58] rounded-xl px-3 h-12 bg-[#fafafa] dark:bg-[#0b1728] focus:border-blue-600 dark:focus:border-blue-400">
                   <User color="#9ca3af" size={20} />
                   <TextInput
                     className="flex-1 ml-2 text-base text-slate-900 dark:text-white"
@@ -102,7 +99,7 @@ const Register = () => {
                 <Text className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                   Last Name
                 </Text>
-                <View className="flex-row items-center border border-gray-200 dark:border-white/10 rounded-xl px-3 h-12 bg-white dark:bg-white/5 focus:border-blue-500 focus:bg-white dark:focus:bg-[#0f1221]">
+                <View className="flex-row items-center border border-gray-200 dark:border-[#2a3d58] rounded-xl px-3 h-12 bg-[#fafafa] dark:bg-[#0b1728] focus:border-blue-600 dark:focus:border-blue-400">
                   <User color="#9ca3af" size={20} />
                   <TextInput
                     className="flex-1 ml-2 text-base text-slate-900 dark:text-white"
@@ -120,7 +117,7 @@ const Register = () => {
               <Text className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                 Email Address
               </Text>
-              <View className="flex-row items-center border border-gray-200 dark:border-white/10 rounded-xl px-3 h-12 bg-white dark:bg-white/5 focus:border-blue-500 focus:bg-white dark:focus:bg-[#0f1221]">
+              <View className="flex-row items-center border border-gray-200 dark:border-[#2a3d58] rounded-xl px-3 h-12 bg-[#fafafa] dark:bg-[#0b1728] focus:border-blue-600 dark:focus:border-blue-400">
                 <Mail color="#9ca3af" size={20} />
                 <TextInput
                   className="flex-1 ml-2 text-base text-slate-900 dark:text-white"
@@ -139,16 +136,29 @@ const Register = () => {
               <Text className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                 Password
               </Text>
-              <View className="flex-row items-center border border-gray-200 dark:border-white/10 rounded-xl px-3 h-12 bg-white dark:bg-white/5 focus:border-blue-500 focus:bg-white dark:focus:bg-[#0f1221]">
+              <View className="flex-row items-center border border-gray-200 dark:border-[#2a3d58] rounded-xl px-3 h-12 bg-[#fafafa] dark:bg-[#0b1728] focus:border-blue-600 dark:focus:border-blue-400">
                 <Lock color="#9ca3af" size={20} />
                 <TextInput
                   className="flex-1 ml-2 text-base text-slate-900 dark:text-white"
                   placeholder="Create a strong password"
                   placeholderTextColor="#9ca3af"
-                  secureTextEntry
+                  secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
                 />
+                <Pressable
+                  onPress={() => setShowPassword((visible) => !visible)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                  accessibilityState={{ selected: showPassword }}
+                  className="ml-2 p-1"
+                >
+                  {showPassword ? (
+                    <EyeOff color="#9ca3af" size={20} />
+                  ) : (
+                    <Eye color="#9ca3af" size={20} />
+                  )}
+                </Pressable>
               </View>
             </View>
 
@@ -161,13 +171,16 @@ const Register = () => {
 
             {/* Submit Button */}
             <Pressable
-              className="bg-blue-600 active:bg-blue-700 h-14 rounded-xl flex-row items-center justify-center shadow-sm shadow-blue-600/30 mb-8"
+              className="mb-8 h-14 flex-row items-center justify-center rounded-xl bg-blue-600 dark:bg-blue-500"
               onPress={handleRegisteration}
+              disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isLoading, busy: isLoading }}
             >
-              <Text className="text-white font-semibold text-lg mr-2">
-                {isLoading ? "Loading..." : "Create Account"}
+              <Text className="mr-2 text-lg font-semibold text-white">
+                {isLoading ? "Creating account..." : "Create account"}
               </Text>
-              {!isLoading && <ArrowRight color="white" size={20} />}
+              {!isLoading && <ArrowRight color="#ffffff" size={20} />}
             </Pressable>
 
             {/* Login Link */}
@@ -177,7 +190,7 @@ const Register = () => {
               </Text>
               <Link href="/login" asChild>
                 <Pressable>
-                  <Text className="text-blue-600 dark:text-blue-400 font-medium text-base">
+                  <Text className="text-black dark:text-white font-semibold text-base underline">
                     Sign in
                   </Text>
                 </Pressable>

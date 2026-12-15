@@ -6,6 +6,7 @@ export const authApi = createApi({
   baseQuery: fetchBaseQuery({
     baseUrl: `http://${process.env.EXPO_PUBLIC_API_URL}:3001/api/auth`,
     credentials: "include",
+    timeout: 15000,
   }),
   tagTypes: ["User"],
   endpoints: (build) => ({

@@ -2,7 +2,7 @@
 import { View, Text } from "react-native";
 import React, { useEffect } from "react";
 import { router } from "expo-router";
-import { Sparkles } from "lucide-react-native";
+import BrandLogo from "../components/BrandLogo";
 
 export default function SplashScreen() {
   useEffect(() => {
@@ -15,10 +15,10 @@ export default function SplashScreen() {
   }, []);
 
   return (
-    <View className="flex-1 bg-blue-600 items-center justify-center">
-      <Sparkles color="white" size={60} />
-      <Text className="text-4xl font-bold text-white mt-4 tracking-tight">
-        NeuroBank
+    <View className="flex-1 bg-white dark:bg-black items-center justify-center">
+      <BrandLogo />
+      <Text className="text-sm text-gray-500 dark:text-gray-400 mt-4 tracking-wide">
+        Banking, made clear
       </Text>
     </View>
   );

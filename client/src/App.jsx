@@ -1,4 +1,3 @@
-import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./components/Dashboard";
@@ -11,13 +10,16 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Accounts from "./pages/Accounts";
 import ProfilePage from "./pages/ProfilePage";
+import { useTheme } from "./context/ThemeContext";
 
 const ProtectedLayout = ({ children }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
+  const { theme } = useTheme();
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-[#0c0f1a] text-gray-900 dark:text-white overflow-hidden w-full relative transition-colors duration-300">
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-      {React.cloneElement(children, { onMenuClick: () => setIsSidebarOpen(true) })}
+    <div className={`app-shell flex min-h-screen w-full flex-col bg-[#f3f6fc] text-[#172338] transition-colors duration-300 dark:bg-[#091321] dark:text-white ${theme === "dark" ? "dark" : ""}`}>
+      <Sidebar />
+      <div className="flex min-h-0 flex-1 flex-col">
+        {children}
+      </div>
     </div>
   );
 };

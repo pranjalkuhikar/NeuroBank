@@ -1,381 +1,261 @@
-import { useGetAccountQuery } from "../services/account.api";
+import { Link } from "react-router-dom";
+import { createElement } from "react";
+import {
+  ArrowLeftRight,
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Banknote,
+  CreditCard,
+  Plus,
+  Send,
+  ShieldCheck,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import { useProfileQuery } from "../services/auth.api";
+import {
+  useCreateAccountMutation,
+  useGetAccountQuery,
+} from "../services/account.api";
 import { useGetHistoryQuery } from "../services/transition.api";
-import { Calendar, LayoutGrid, Plus, Menu } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 
-const Dashboard = ({ onMenuClick }) => {
-  const { data: accountData, isLoading: isAccountLoading } =
-    useGetAccountQuery();
-  const accountId = accountData?.account?._id;
-  const balance = accountData?.account?.balance || 0;
+const money = (amount, currency = "INR") =>
+  Number(amount || 0).toLocaleString("en-IN", {
+    style: "currency",
+    currency: /^[A-Z]{3}$/.test(currency || "") ? currency : "INR",
+    maximumFractionDigits: 2,
+  });
 
-  const { data: historyData, isLoading: isHistoryLoading } = useGetHistoryQuery(
-    accountId,
-    {
-      skip: !accountId,
-    },
-  );
-
+const Dashboard = () => {
+  const { data: profile } = useProfileQuery();
+  const { data: accountData, isLoading: isAccountLoading } = useGetAccountQuery();
+  const account = accountData?.account;
+  const accountId = account?._id;
+  const accountIsActive =
+    String(account?.status || "Active").toLowerCase() === "active";
+  const {
+    data: historyData,
+    isLoading: isHistoryLoading,
+  } = useGetHistoryQuery(accountId, { skip: !accountId });
+  const [createAccount, { isLoading: isCreating }] = useCreateAccountMutation();
   const transactions = historyData?.transitions || [];
+  const firstName = profile?.user?.fullName?.firstName || "there";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
-  // Helper to compare accounts (handles populated objects or IDs)
-  const isUserRecipient = (tx) => {
-    const toId = tx.toAccount?._id || tx.toAccount;
-    return toId === accountId;
-  };
+  const isIncoming = (tx) =>
+    String(tx.toAccount?._id || tx.toAccount) === String(accountId);
+  const isOutgoing = (tx) =>
+    String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
+  const completed = transactions.filter((tx) => tx.status === "completed");
+  const income = completed
+    .filter(isIncoming)
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const spending = completed
+    .filter(isOutgoing)
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const recent = transactions.slice(0, 5);
+  const chartTransactions = [...transactions]
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+    .slice(-12);
+  const chartPoints = chartTransactions.length
+    ? chartTransactions.map((tx, index) => {
+        const x = chartTransactions.length === 1
+          ? 50
+          : (index / (chartTransactions.length - 1)) * 100;
+        const max = Math.max(...chartTransactions.map((item) => Number(item.amount || 0)), 1);
+        const y = 36 - (Number(tx.amount || 0) / max) * 29;
+        return `${x},${y}`;
+      }).join(" ")
+    : "";
 
-  const isUserSender = (tx) => {
-    const fromId = tx.fromAccount?._id || tx.fromAccount;
-    return fromId === accountId;
-  };
-
-  // Calculate earnings and spending
-  const totalEarnings = transactions
-    .filter((tx) => isUserRecipient(tx) && tx.status === "completed")
-    .reduce((sum, tx) => sum + tx.amount, 0);
-
-  const totalSpending = transactions
-    .filter((tx) => isUserSender(tx) && tx.status === "completed")
-    .reduce((sum, tx) => sum + tx.amount, 0);
-
-  // Generate dynamic chart path
-  const generateChartPath = () => {
-    if (transactions.length === 0)
-      return "M0,35 Q10,25 20,30 T40,20 T60,25 T80,10 T100,5";
-
-    // Sort transactions by date (if not already)
-    const sortedTx = [...transactions].sort(
-      (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
-    );
-
-    // Simple normalization: map timestamps to 0-100 and amounts to 0-35
-    const minTime = new Date(sortedTx[0].createdAt).getTime();
-    const maxTime = new Date(sortedTx[sortedTx.length - 1].createdAt).getTime();
-    const timeRange = maxTime - minTime || 1;
-
-    const maxAmount = Math.max(...sortedTx.map((tx) => tx.amount)) || 1;
-
-    let path = `M0,${35 - (sortedTx[0].amount / maxAmount) * 30}`;
-    sortedTx.forEach((tx) => {
-      const x =
-        ((new Date(tx.createdAt).getTime() - minTime) / timeRange) * 100;
-      const y = 35 - (tx.amount / maxAmount) * 30;
-      path += ` L${x},${y}`;
-    });
-    return path;
-  };
-
-  if (isAccountLoading || isHistoryLoading) {
+  if (isAccountLoading || (accountId && isHistoryLoading)) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#f1f7f4] dark:bg-[#0a1411]">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
+      <main className="app-content flex flex-1 items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-gray-900 dark:border-gray-700 dark:border-t-white" />
+      </main>
+    );
+  }
+
+  if (!account) {
+    return (
+      <main className="app-content flex flex-1 items-center justify-center">
+        <section className="app-card w-full max-w-xl p-8 text-center sm:p-12">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white">
+            <Wallet className="h-8 w-8" />
+          </div>
+          <p className="mb-2 text-sm font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Your banking, made simpler</p>
+          <h1 className="mb-3 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Welcome to NeuroBank, {firstName}</h1>
+          <p className="mx-auto mb-7 max-w-md text-sm leading-6 text-gray-500 dark:text-gray-400">Create your first account to see your balance, make transfers, and keep track of your activity in one place.</p>
+          <button type="button" onClick={() => createAccount({})} disabled={isCreating} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400">
+            <Plus className="h-4 w-4" /> {isCreating ? "Creating account..." : "Create account"}
+          </button>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#f1f7f4] dark:bg-[#0a1411] transition-colors duration-300">
-      {/* Header omitted */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={onMenuClick}
-            className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white shadow-sm"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors shadow-sm">
-            <Calendar className="w-4 h-4" />
-            <span>This Month</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors whitespace-nowrap shadow-sm">
-            <LayoutGrid className="w-4 h-4" />
-            <span>Manage Widgets</span>
-          </button>
-          <button className="flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-[#159b7c] hover:bg-[#117c64] text-sm text-white font-medium transition-colors shadow-lg shadow-blue-600/20 whitespace-nowrap">
-            <Plus className="w-4 h-4" />
-            <span>Add new Widget</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
-        {/* AI Insights placeholder */}
-        <div className="lg:col-span-4 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] flex flex-col justify-between relative overflow-hidden group shadow-sm">
-          <div className="absolute inset-0 bg-linear-to-br from-indigo-500/10 dark:from-indigo-900/50 to-blue-500/5 dark:to-blue-900/20"></div>
-          <div className="absolute top-0 right-0 w-64 h-64 bg-[#20a883]/10 dark:bg-[#20a883]/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
-          <div className="relative z-10 p-6 flex flex-col h-full justify-between">
-            <div className="inline-flex items-center px-3 py-1 rounded-full border border-[#a6d9c5] dark:border-[#347b62] bg-[#c9eadb] dark:bg-[#1c4938] text-xs font-medium text-[#13866e] dark:text-[#70d7b5] backdrop-blur-md self-start">
-              AI Insights
-            </div>
+    <main className="app-content flex-1">
+      <div className="mx-auto max-w-[1440px]">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div className="flex items-center gap-3">
             <div>
-              <div className="flex gap-1 mb-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className={`w-1.5 h-1.5 rounded-full ${i === 1 ? "bg-gray-800 dark:bg-white" : "bg-gray-300 dark:bg-white/30"}`}
-                  ></div>
-                ))}
-              </div>
-              <h3 className="text-xl font-semibold leading-snug text-gray-900 dark:text-white max-w-[90%]">
-                {"No insights available."}
-              </h3>
-              <button className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-white dark:bg-[#1e2235] flex items-center justify-center hover:bg-gray-50 dark:hover:bg-[#2a2f4c] transition-colors border border-gray-200 dark:border-[#232738] shadow-sm">
-                <span className="text-gray-900 dark:text-white -rotate-45 text-lg">
-                  →
-                </span>
-              </button>
+              <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-blue-700 dark:text-blue-300">
+                {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+              </p>
+              <h1 className="text-2xl font-extrabold tracking-[-0.05em] text-gray-950 dark:text-white sm:text-[32px]">{greeting}, {firstName}</h1>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Here is your account at a glance.</p>
             </div>
           </div>
+          <NotificationBell
+            transactions={transactions}
+            accountId={accountId}
+            userId={profile?.user?._id}
+            currency={account.currency}
+          />
         </div>
 
-        <div className="lg:col-span-4 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
-          <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-2">
-            Balance Overview
-          </h3>
-          <div className="flex flex-wrap items-end gap-3 mb-4">
-            <span className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-              {balance.toLocaleString("en-IN", {
-                style: "currency",
-                currency: "INR",
-              })}
-            </span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center bg-emerald-100 dark:bg-emerald-400/10 px-2 py-0.5 rounded text-[10px] sm:text-xs mb-1">
-              ↑ 0%
-              <span className="text-gray-500 dark:text-gray-400 ml-1">
-                From last month
-              </span>
-            </span>
-          </div>
-          <div className="flex gap-2 mb-8">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg border border-gray-200 dark:border-white/10 text-xs text-gray-500 dark:text-gray-400 bg-white/50 dark:bg-transparent">
-              <span className="text-gray-400 dark:text-gray-500">⇄</span>{" "}
-              {transactions.length} Transactions
-            </div>
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg border border-gray-200 dark:border-white/10 text-xs text-gray-500 dark:text-gray-400 bg-white/50 dark:bg-transparent">
-              <span className="text-gray-400 dark:text-gray-500">⬡</span>{" "}
-              {"No categories available."}
-            </div>
-          </div>
-          <div className="absolute bottom-10 left-6 right-6 h-24 border-b border-dashed border-gray-300 dark:border-white/10">
-            <svg
-              className="w-full h-full"
-              viewBox="0 0 100 40"
-              preserveAspectRatio="none"
-            >
-              <path
-                d={generateChartPath()}
-                fill="none"
-                stroke="#20a883"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <div className="flex justify-between text-[10px] text-gray-400 dark:text-gray-500 mt-2 px-1">
-              {["15", "16", "17", "18", "19", "20", "21", "22", "23", "24"].map(
-                (d) => (
-                  <span
-                    key={d}
-                    className={
-                      d === "21"
-                        ? "text-blue-600 dark:text-white bg-blue-50 dark:bg-white/10 px-1 rounded font-medium"
-                        : ""
-                    }
-                  >
-                    {d}
-                  </span>
-                ),
-              )}
-            </div>
-          </div>
-          <button className="absolute top-6 right-6 w-8 h-8 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors bg-white dark:bg-transparent">
-            <span className="-rotate-45 text-xs">→</span>
-          </button>
-        </div>
-
-        <div className="lg:col-span-4 md:col-span-2 h-80 rounded-3xl bg-[#e2f3eb] dark:bg-[#14251f] border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
-          <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-2">
-            Earnings
-          </h3>
-          <div className="flex flex-wrap items-end gap-3 mb-8">
-            <span className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-              {totalEarnings.toLocaleString("en-IN", {
-                style: "currency",
-                currency: "INR",
-              })}
-            </span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center bg-emerald-100 dark:bg-emerald-400/10 px-2 py-0.5 rounded text-[10px] sm:text-xs mb-1">
-              ↑ 0%
-              <span className="text-gray-500 dark:text-gray-400 ml-1">
-                From last month
-              </span>
-            </span>
-          </div>
-          <div className="flex justify-center mt-6">
-            <div className="relative w-48 h-24 overflow-hidden">
-              <div className="absolute inset-0 box-border border-[16px] border-gray-100 dark:border-[#1e2235] rounded-t-[100px] border-b-0"></div>
-              <div className="absolute top-0 left-0 w-[100%] h-full overflow-hidden origin-bottom-right">
-                <div
-                  className="absolute top-0 left-0 w-full h-full box-border border-[16px] border-[#20a883] rounded-t-[100px] border-b-0"
-                  style={{
-                    transform: `rotate(${(totalEarnings / (totalEarnings + totalSpending || 1)) * 180}deg)`,
-                    transformOrigin: "bottom center",
-                  }}
-                ></div>
-              </div>
-              <div className="absolute bottom-2 left-0 right-0 text-center">
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Growth
-                </p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                  {(
-                    (totalEarnings / (totalEarnings + totalSpending || 1)) *
-                    100
-                  ).toFixed(0)}
-                  %
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="flex justify-center gap-6 mt-6">
-            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="w-2 h-2 rounded-full bg-[#20a883]"></span> Current
-            </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-500"></span>{" "}
-              Month goal
-            </div>
-          </div>
-          <button className="absolute top-6 right-6 w-8 h-8 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors bg-white dark:bg-transparent">
-            <span className="-rotate-45 text-xs">→</span>
-          </button>
-        </div>
-
-        <div className="md:col-span-2 lg:col-span-8 bg-[#e2f3eb] dark:bg-[#14251f] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              Transactions
-            </h3>
-            <div className="flex items-center gap-2">
-              <button className="w-8 h-8 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-50 dark:bg-transparent">
-                <span className="text-xs">▼</span>
-              </button>
-              <button className="w-8 h-8 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-50 dark:bg-transparent">
-                <span className="-rotate-45 text-xs">→</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-4 overflow-x-auto pb-4">
-            <div className="min-w-[600px]">
-              {transactions.map((tx) => {
-                const isRecipient = isUserRecipient(tx);
-                const otherAccount = isRecipient
-                  ? tx.fromAccount
-                  : tx.toAccount;
-                const otherAccountLabel =
-                  otherAccount?.accountNumber ||
-                  otherAccount?._id ||
-                  otherAccount ||
-                  "Unknown";
-
-                return (
-                  <div
-                    key={tx._id}
-                    className="flex items-center justify-between group mb-4"
-                  >
-                    <div className="flex items-center gap-4 w-1/4">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs shrink-0
-                        ${
-                          isRecipient
-                            ? "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-500"
-                            : "bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-500"
-                        }`}
-                      >
-                        {isRecipient ? "↙" : "↗"}
-                      </div>
-                      <span className="font-medium text-sm text-gray-900 dark:text-gray-200 truncate">
-                        {isRecipient ? "Credit" : "Debit"}
-                      </span>
-                    </div>
-                    <div className="w-1/4 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                      <span className="truncate">
-                        Acc: {String(otherAccountLabel).slice(-6)}
-                      </span>
-                    </div>
-                    <div className="w-1/4 text-sm text-gray-500 dark:text-gray-400 text-left truncate px-2">
-                      {new Date(tx.createdAt).toLocaleDateString()}
-                    </div>
-                    <div
-                      className={`w-1/4 text-right font-medium text-sm ${isRecipient ? "text-emerald-600 dark:text-emerald-400" : "text-gray-900 dark:text-gray-200"}`}
-                    >
-                      {isRecipient ? "+" : "-"}
-                      {tx.amount.toLocaleString("en-IN", {
-                        style: "currency",
-                        currency: "INR",
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="md:col-span-2 lg:col-span-4 bg-[#e2f3eb] dark:bg-[#14251f] rounded-3xl border border-[#cce7d9] dark:border-[#284638] p-6 relative shadow-sm">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              Spending
-            </h3>
-            <button className="w-8 h-8 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-50 dark:bg-transparent">
-              <span className="-rotate-45 text-xs">→</span>
-            </button>
-          </div>
-
-          <div className="flex items-end gap-3 mb-8">
-            <span className="text-3xl font-bold text-gray-900 dark:text-white">
-              {totalSpending.toLocaleString("en-IN", {
-                style: "currency",
-                currency: "INR",
-              })}
-            </span>
-            <span className="text-red-600 dark:text-red-400 font-medium flex items-center bg-red-100 dark:bg-red-400/10 px-2 py-0.5 rounded text-xs mb-1">
-              ↓ 0%
-              <span className="text-gray-500 dark:text-gray-400 ml-1">
-                From last month
-              </span>
-            </span>
-          </div>
-
-          <div className="flex items-end justify-between mt-12 h-32 px-2 pb-4 border-b border-gray-200 dark:border-white/5">
-            {/* Spending categories placeholder bar chart */}
-            {[
-              { name: "Rent", value: 40 },
-              { name: "Food", value: 70 },
-              { name: "Shop", value: 30 },
-              { name: "Ent", value: 55 },
-            ].map((cat, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center gap-2 flex-1 group"
-              >
-                <div
-                  className="w-full max-w-10 rounded-t-lg bg-linear-to-t from-gray-200 dark:from-[#1e2235] to-[#20a883] dark:to-[#20a883]/80 relative group-hover:to-[#159b7c] dark:group-hover:to-[#159b7c] transition-colors"
-                  style={{ height: `${cat.value * 1.5}px` }}
-                ></div>
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {cat.name}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <section className="app-card relative overflow-hidden bg-gradient-to-br from-[#1b2b44] via-[#111d2d] to-[#091321] p-5 text-white sm:p-7 xl:col-span-4">
+            <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-blue-400/15 blur-3xl" />
+            <div className="relative">
+              <div className="mb-7 flex items-center justify-between">
+                <div>
+                  <p className="mb-1.5 text-[13px] font-semibold text-white/60">Total balance</p>
+                  <p className="text-[32px] font-extrabold tracking-[-0.05em] text-white sm:text-[36px]">{money(account.balance, account.currency)}</p>
+                </div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm shadow-blue-900/20 dark:bg-blue-500">
+                  <Banknote className="h-5 w-5" />
                 </span>
               </div>
-            ))}
-          </div>
+              <div className="mb-6 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-xs text-white/85">
+                <ShieldCheck className="h-4 w-4 text-blue-200" />
+                <span className="truncate">Account ending in {String(account.accountNumber || "").slice(-4)}</span>
+                <span className={`ml-auto shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
+                  accountIsActive
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                    : "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200"
+                }`}>{account.status || "Active"}</span>
+              </div>
+              <Link to="/accounts" className="inline-flex items-center gap-2 text-sm font-bold text-blue-200 hover:text-white">
+                Account details <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </section>
+
+          <section className="app-card p-5 sm:p-6 xl:col-span-5">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-[15px] font-bold text-gray-900 dark:text-white">Cash flow</h2>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Your recent account activity</p>
+              </div>
+              <Link to="/history" className="rounded-full border border-gray-200 px-3 py-1.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-100 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/10">Recent</Link>
+            </div>
+            <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">
+              <div><p className="mb-1 text-[11px] text-gray-500 dark:text-gray-400">Money in</p><p className="text-[19px] font-extrabold tracking-tight text-emerald-700 dark:text-emerald-300">{money(income, account.currency)}</p></div>
+              <div><p className="mb-1 text-[11px] text-gray-500 dark:text-gray-400">Money out</p><p className="text-[19px] font-extrabold tracking-tight text-gray-700 dark:text-gray-300">{money(spending, account.currency)}</p></div>
+            </div>
+            <div className="relative h-[112px] w-full">
+              <svg viewBox="0 0 100 42" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible text-blue-600 dark:text-blue-400">
+                {[12, 24, 36].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="currentColor" strokeOpacity=".16" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />)}
+                {chartPoints && (
+                  <>
+                    <defs>
+                      <linearGradient id="cashflow-fill" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stopColor="currentColor" stopOpacity=".16" />
+                        <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d={`M ${chartPoints} L 100,42 L 0,42 Z`} fill="url(#cashflow-fill)" />
+                    <polyline points={chartPoints} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+                  </>
+                )}
+              </svg>
+              {!chartPoints && <p className="absolute inset-0 flex items-center justify-center text-xs text-gray-400">Activity will appear here</p>}
+            </div>
+            <div className="mt-2 flex justify-between text-[10px] text-gray-400"><span>Recent</span><span>Now</span></div>
+          </section>
+
+          <section className="app-card p-5 sm:p-6 xl:col-span-3">
+            <div className="mb-5 flex items-center justify-between">
+              <div><h2 className="text-[15px] font-bold text-gray-900 dark:text-white">Quick actions</h2><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">What would you like to do?</p></div>
+              <span className="text-xs font-medium text-gray-400">↗</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Send money", icon: Send, to: "/transfer" },
+                { label: "My accounts", icon: CreditCard, to: "/accounts" },
+                { label: "Transactions", icon: ArrowLeftRight, to: "/history" },
+                { label: "Profile", icon: UserRound, to: "/profile" },
+              ].map(({ label, icon, to }) => (
+                <Link key={to} to={to} className="group flex min-h-[92px] flex-col justify-between rounded-2xl border border-gray-200 bg-gray-50 p-3 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-blue-400/30 dark:hover:bg-white/[0.07]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white dark:bg-blue-500">{createElement(icon, { className: "h-[17px] w-[17px]" })}</span>
+                  <span className="flex items-center justify-between text-[11px] font-bold text-gray-700 dark:text-gray-200">{label}<ArrowRight className="h-3.5 w-3.5 opacity-0 transition group-hover:opacity-100" /></span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="app-card overflow-hidden xl:col-span-8">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10 sm:px-6">
+              <div><h2 className="text-[15px] font-bold text-gray-900 dark:text-white">Recent transactions</h2><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">A look at your latest activity</p></div>
+              <Link to="/history" className="text-xs font-bold text-gray-700 hover:text-black dark:text-gray-300 dark:hover:text-white">View all <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Link>
+            </div>
+            {recent.length ? (
+              <div className="divide-y divide-gray-100 dark:divide-white/10">
+                {recent.map((tx) => {
+                  const incoming = isIncoming(tx);
+                  const accountLabel = incoming ? tx.fromAccount : tx.toAccount;
+                  return (
+                    <div key={tx._id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        incoming
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                          : "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-200"
+                      }`}>
+                        {incoming ? <ArrowDownLeft className="h-[18px] w-[18px]" /> : <ArrowUpRight className="h-[18px] w-[18px]" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-bold text-gray-900 dark:text-white">{incoming ? "Money received" : "Money sent"}</span>
+                        <span className="block truncate text-[11px] text-gray-500 dark:text-gray-400">{accountLabel?.accountNumber ? `Account ending ${String(accountLabel.accountNumber).slice(-4)}` : "Bank transfer"} · {new Date(tx.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                      </span>
+                      <span className={`shrink-0 text-right text-[13px] font-extrabold ${incoming ? "text-emerald-700 dark:text-emerald-300" : "text-gray-900 dark:text-white"}`}>{incoming ? "+" : "−"}{money(tx.amount, account.currency)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="px-6 py-12 text-center">
+                <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200"><ArrowLeftRight className="h-5 w-5" /></span>
+                <p className="text-sm font-bold text-gray-800 dark:text-white">No transactions yet</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Your recent activity will appear here.</p>
+              </div>
+            )}
+          </section>
+
+          <section className="app-card flex flex-col justify-between bg-gradient-to-br from-blue-50 to-white p-5 dark:from-[#14233a] dark:to-[#111d2d] sm:p-6 xl:col-span-4">
+            <div>
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white dark:bg-blue-500"><ShieldCheck className="h-5 w-5" /></div>
+              <h2 className="text-[15px] font-bold text-gray-900 dark:text-white">Your account, at a glance</h2>
+              <p className="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">Review your account status and recent activity from one place.</p>
+            </div>
+            <div className="mt-5 flex items-center justify-between rounded-xl bg-white px-3 py-2.5 dark:bg-white/5">
+              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Account status</span>
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${
+                accountIsActive
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-gray-700 dark:text-gray-300"
+              }`}><span className={`h-1.5 w-1.5 rounded-full ${
+                accountIsActive ? "bg-emerald-500" : "bg-gray-600 dark:bg-gray-300"
+              }`} /> {account.status || "Active"}</span>
+            </div>
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

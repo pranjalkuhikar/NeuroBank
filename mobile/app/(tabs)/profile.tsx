@@ -1,21 +1,16 @@
+import { ScrollView, View, Text, Pressable, ActivityIndicator } from "react-native";
 import {
-  ScrollView,
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-} from "react-native";
-import {
-  User,
-  Shield,
-  Bell,
-  Moon,
-  Key,
+  CalendarDays,
+  CircleHelp,
+  LockKeyhole,
   LogOut,
-  CheckCircle,
-  ChevronRight,
+  Mail,
+  Moon,
+  Sun,
+  UserRound,
 } from "lucide-react-native";
-import { useThemePreferences, MOBILE_ACCENTS } from "../../context/ThemePreferences";
+import { useThemePreferences } from "../../context/ThemePreferences";
+import BrandLogo from "../../components/BrandLogo";
 import {
   useProfileQuery,
   useLogoutMutation,
@@ -27,9 +22,26 @@ import { useDispatch } from "react-redux";
 import { router } from "expo-router";
 
 const Profile = () => {
-  const { colorScheme, setMode, accent, setAccent, accentColor } = useThemePreferences();
+  const { colorScheme, setMode } = useThemePreferences();
+  const theme = colorScheme ?? "light";
+  const isDark = theme === "dark";
   const dispatch = useDispatch();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const { data } = useProfileQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+    refetchOnReconnect: true,
+    refetchOnFocus: true,
+  });
+  const user = data?.user;
+  const firstName = user?.fullName?.firstName || "User";
+  const lastName = user?.fullName?.lastName || "";
+  const initials = `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase();
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
 
   const handleLogout = async () => {
     try {
@@ -38,188 +50,226 @@ const Profile = () => {
       dispatch(accountApi.util.resetApiState());
       dispatch(transitionApi.util.resetApiState());
       router.replace("/login");
-    } catch (err) {
-      console.error("Logout failed:", err);
+    } catch (error) {
+      console.error("Logout failed:", error);
     }
   };
-  const { data: user } = useProfileQuery(undefined, {
-    skip: false,
-    refetchOnMountOrArgChange: true,
-    refetchOnReconnect: true,
-    refetchOnFocus: true,
-  });
-  const userStats = [
-    {
-      label: "Member Since",
-      value: user?.user?.createdAt
-        ? new Date(user.user.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            year: "numeric",
-          })
-        : "...",
-    },
-    { label: "Account Level", value: "Platinum Pro" },
-    { label: "Safety Score", value: "98/100" },
-  ];
 
   return (
-    <ScrollView className="bg-gray-50 dark:bg-[#050714] py-10 px-4">
-      <Text className="text-3xl text-center my-3 font-semibold dark:text-white">
-        Profile Settings
-      </Text>
-      {/* Profile */}
-      <View className="bg-white flex flex-col items-center gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-        <View className="w-20 h-20 rounded-full bg-blue-500 flex items-center justify-center border-4 border-blue-500/20">
-          <Text className="text-white font-black text-5xl">
-            {user?.user?.fullName?.firstName.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-        <View className="flex-row items-center justify-center gap-2">
-          <Text className="text-2xl font-semibold dark:text-white">
-            {user?.user?.fullName?.firstName} {user?.user?.fullName?.lastName}
-          </Text>
-          <CheckCircle color="#3b82f6" size={20} />
-        </View>
-        <Text className="text-gray-500 dark:text-gray-400 mb-3 font-semibold">
-          Verified Platinum Account
-        </Text>
-        <View className="flex-row justify-between gap-2 items-center">
-          {userStats.map((stat, i) => (
-            <View key={i} className="flex flex-col items-center gap-1 w-[33%]">
-              <Text className="text-[10px] uppercase font-bold text-gray-400 tracking-widest mb-1">
-                {stat.label}
-              </Text>
-              <Text className="text-sm font-bold text-gray-900 dark:text-white">
-                {stat.value}
-              </Text>
-            </View>
-          ))}
-        </View>
+    <ScrollView
+      className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
+      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 52, paddingBottom: 36 }}
+    >
+      <View className="mb-5">
+        <BrandLogo compact />
       </View>
-      {/* Personal Information */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-        <View className="flex-row items-center justify-center gap-2">
-          <User color="#3b82f6" size={20} />
-          <Text className="text-2xl font-semibold dark:text-white">
-            Personal Information{" "}
-          </Text>
-        </View>
-        <Text className="text-gray-500 pl-8 dark:text-gray-400 font-semibold">
-          Email Address
+      <View className="mb-6">
+        <Text className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
+          Your account
         </Text>
-        <View className=" flex-1 flex-row items-center justify-between pl-8  p-3 hover:focus:to-blue-400 rounded-full bg-gray-100 dark:bg-white/5 w-full">
-          <Text className="text-gray-900 dark:text-gray-300 font-semibold">
-            {user?.user?.email}
-          </Text>
-          <ChevronRight className="w-4 h-4 text-gray-400" />
-        </View>
+        <Text className="text-3xl font-black tracking-tight text-gray-950 dark:text-white">
+          Profile & settings
+        </Text>
+        <Text className="mt-2 text-sm leading-5 text-gray-500 dark:text-gray-400">
+          Your personal details and the way NeuroBank looks on this device.
+        </Text>
       </View>
-      {/* Security & Privacy */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-        <View className="flex-row items-center justify-center gap-2">
-          <Shield color="#3b82f6" size={20} />
-          <Text className="text-2xl font-semibold dark:text-white">
-            Security & Privacy
-          </Text>
-        </View>
 
-        <View className=" flex-1 flex-row items-center justify-between pl-8  p-3 hover:focus:to-blue-400 rounded-full bg-gray-100 dark:bg-white/5 w-full">
-          <View className="flex-row gap-2 items-center justify-center">
-            <View className="w-8 h-8 p-1 flex-row items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600">
-              <Key color="#059669" size={20} />
+      <View className="mb-5 overflow-hidden rounded-[28px] border border-blue-100 bg-blue-50 dark:border-blue-300/10 dark:bg-[#111d2d]">
+        <View className="relative overflow-hidden bg-blue-50 px-5 pb-6 pt-5 dark:bg-[#152b49]">
+          <View className="absolute -right-16 -top-20 h-52 w-52 rounded-full border border-blue-500/10 dark:border-blue-200/10" />
+          <View className="absolute -right-5 -top-16 h-40 w-40 rounded-full border border-blue-500/10 dark:border-blue-200/10" />
+          <View className="mb-7 flex-row items-center justify-between gap-2">
+            <View className="rounded-full border border-blue-200 bg-white/80 px-3 py-2 dark:border-blue-300/15 dark:bg-white/[0.05]">
+              <Text className="text-[9px] font-black uppercase tracking-[0.13em] text-blue-800 dark:text-blue-200">
+                NeuroBank member
+              </Text>
             </View>
-            <Text className="text-gray-900 dark:text-gray-300 font-semibold">
-              Change Password
+            <View className="flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.05]">
+              <CalendarDays size={13} color={isDark ? "#93c5fd" : "#2563eb"} />
+              <Text className="text-[10px] font-bold text-gray-600 dark:text-gray-300">
+                Since {memberSince}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center gap-4">
+            <View className="h-[76px] w-[76px] items-center justify-center rounded-[24px] border-[3px] border-white bg-blue-600 shadow-lg shadow-blue-900/20 dark:border-[#152b49] dark:bg-blue-500">
+              <Text className="text-2xl font-black tracking-tight text-white">
+                {initials}
+              </Text>
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="mb-1 text-[9px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+                Banking profile
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="text-xl font-black tracking-tight text-gray-950 dark:text-white"
+              >
+                {firstName} {lastName}
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="mt-1 text-xs text-gray-600 dark:text-gray-300"
+              >
+                {user?.email || "Email not available"}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      <View className="mb-5 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#111d2d]">
+        <View className="mb-4 flex-row items-center gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 dark:bg-blue-500">
+            <UserRound size={18} color="#ffffff" />
+          </View>
+          <View>
+            <Text className="text-base font-bold text-gray-950 dark:text-white">
+              Personal information
+            </Text>
+            <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              Details linked to your profile
             </Text>
           </View>
-          <ChevronRight className="w-4 h-4 text-gray-400" />
         </View>
-      </View>
-      {/* App Preference */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-8 relative overflow-hidden shadow-sm">
-        <View className="flex-row items-center justify-center gap-2">
-          <Bell color="#F59E0B" size={20} />
-          <Text className="text-2xl font-semibold dark:text-white">
-            App Preference
-          </Text>
-        </View>
-
-        <View className=" flex-1 flex-row items-center justify-between pl-8  p-3 hover:focus:to-blue-400 rounded-full bg-gray-100 dark:bg-white/5 w-full">
-          <View className="flex-row gap-2 items-center justify-center">
-            <View className="w-8 h-8 p-1 flex-row items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-500/10 text-gray-600">
-              <Moon color="#718096" size={20} />
-            </View>
-            <Text className="text-gray-900 dark:text-gray-300 font-semibold">
-              Dark Mode
-            </Text>
-          </View>
-          <Pressable
-            onPress={() =>
-              setMode(colorScheme === "dark" ? "light" : "dark")
-            }
-            className={`w-12 h-6 rounded-full relative p-1 cursor-pointer transition-colors ${colorScheme === "dark" ? "bg-indigo-600" : "bg-gray-200"}`}
+        {[
+          { label: "Full name", value: `${firstName} ${lastName}`, icon: UserRound },
+          { label: "Email address", value: user?.email || "—", icon: Mail },
+        ].map(({ label, value, icon: Icon }, index) => (
+          <View
+            key={label}
+            className={`flex-row items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3.5 dark:border-white/5 dark:bg-white/[0.04] ${
+              index === 0 ? "mb-3" : ""
+            }`}
           >
-            <View
-              className={`w-4 h-4 bg-white rounded-full transition-all ${colorScheme === "dark" ? "ml-auto" : ""}`}
-            ></View>
-          </Pressable>
-        </View>
+            <View className="h-10 w-10 items-center justify-center rounded-xl border border-blue-100 bg-white dark:border-blue-300/10 dark:bg-blue-400/10">
+              <Icon size={16} color={isDark ? "#bfdbfe" : "#1d4ed8"} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-400">
+                {label}
+              </Text>
+              <Text
+                numberOfLines={2}
+                className="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-200"
+              >
+                {value}
+              </Text>
+            </View>
+          </View>
+        ))}
       </View>
-      <View className="bg-white dark:bg-[#0f1221] rounded-[28px] border border-gray-200 dark:border-white/5 p-6 mb-8">
-        <Text className="text-xl font-semibold dark:text-white mb-2">Color theme</Text>
-        <Text className="text-sm text-gray-500 dark:text-gray-400 mb-5">Choose your app accent color. Your choice is saved on this device.</Text>
-        <View className="flex-row justify-between gap-3">
-          {Object.entries(MOBILE_ACCENTS).map(([key, palette]) => (
-            <Pressable key={key} onPress={() => setAccent(key)} accessibilityRole="button" accessibilityLabel={palette.label + " accent"} accessibilityState={{ selected: accent === key }}
-              className="w-11 h-11 rounded-full items-center justify-center" style={{ backgroundColor: palette.color, borderWidth: accent === key ? 3 : 0, borderColor: colorScheme === "dark" ? "#ffffff" : "#111827" }}>
-              {accent === key ? <CheckCircle color="#ffffff" size={19} /> : null}
-            </Pressable>
-          ))}
+
+      <View className="mb-5 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#111d2d]">
+        <View className="mb-4 flex-row items-center gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 dark:bg-blue-500">
+            <Sun size={18} color="#ffffff" />
+          </View>
+          <View>
+            <Text className="text-base font-bold text-gray-950 dark:text-white">
+              Appearance
+            </Text>
+            <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              Choose your display theme
+            </Text>
+          </View>
         </View>
-        <Text className="text-xs text-gray-500 dark:text-gray-400 mt-3">Selected: {MOBILE_ACCENTS[accent].label}</Text>
-        <View className="h-1 rounded-full mt-4" style={{ backgroundColor: accentColor }} />
+        <View className="flex-row gap-3">
+          {[
+            { mode: "light" as const, label: "Light", description: "Bright and clear", icon: Sun },
+            { mode: "dark" as const, label: "Dark", description: "Easy on the eyes", icon: Moon },
+          ].map(({ mode, label, description, icon: Icon }) => {
+            const selected = theme === mode;
+            return (
+              <Pressable
+                key={mode}
+                onPress={() => setMode(mode)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                className={`flex-1 rounded-2xl border p-3 ${
+                  selected
+                    ? "border-blue-500 bg-blue-50/70 dark:border-blue-400/70 dark:bg-blue-400/[0.08]"
+                    : "border-gray-200 bg-white dark:border-white/10 dark:bg-transparent"
+                }`}
+              >
+                <View
+                  className={`mb-3 h-[68px] flex-row items-center gap-2 overflow-hidden rounded-xl border p-2 ${
+                    mode === "light"
+                      ? "border-gray-200 bg-[#f3f6fc]"
+                      : "border-[#26364d] bg-[#091321]"
+                  }`}
+                >
+                  <View className={`h-full w-7 items-center justify-center rounded-lg ${mode === "light" ? "bg-white" : "bg-[#111d2d]"}`}>
+                    <Icon size={15} color={mode === "light" ? "#2563eb" : "#93c5fd"} />
+                  </View>
+                  <View className="flex-1 gap-1.5">
+                    <View className={`h-1.5 w-3/4 rounded-full ${mode === "light" ? "bg-[#d5deec]" : "bg-white/20"}`} />
+                    <View className={`h-1.5 w-full rounded-full ${mode === "light" ? "bg-white" : "bg-[#172a46]"}`} />
+                    <View className={`h-1.5 w-2/3 rounded-full ${mode === "light" ? "bg-white" : "bg-[#172a46]"}`} />
+                  </View>
+                </View>
+                <View className="flex-row items-center justify-between gap-1">
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-sm font-bold text-gray-900 dark:text-white">
+                      {label}
+                    </Text>
+                    <Text className="mt-1 text-[10px] text-gray-500 dark:text-gray-400">
+                      {description}
+                    </Text>
+                  </View>
+                  {selected && (
+                    <View className="h-5 w-5 items-center justify-center rounded-full bg-blue-600 dark:bg-blue-500">
+                      <Text className="text-[11px] font-black text-white">✓</Text>
+                    </View>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text className="mt-4 text-xs leading-5 text-gray-500 dark:text-gray-400">
+          Your theme preference is saved on this device.
+        </Text>
       </View>
-      {/* Logout */}
+
+      <View className="mb-5 flex-row items-start gap-3 rounded-[22px] border border-blue-100 bg-blue-50 p-4 dark:border-blue-300/10 dark:bg-[#14233a]">
+        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-[#14243a] dark:bg-blue-400/10">
+          <LockKeyhole size={17} color={isDark ? "#bfdbfe" : "#dbeafe"} />
+        </View>
+        <View className="flex-1">
+          <Text className="mb-1 text-[9px] font-black uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+            Privacy reminder
+          </Text>
+          <Text className="text-sm font-black text-gray-900 dark:text-white">
+            Your sign-in details stay private
+          </Text>
+          <Text className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+            Your password is never displayed in your profile. Keep your
+            sign-in details private.
+          </Text>
+        </View>
+        <CircleHelp size={15} color={isDark ? "#93c5fd" : "#3b82f6"} />
+      </View>
+
       <Pressable
         onPress={handleLogout}
         disabled={isLoggingOut}
-        className="flex-row items-center justify-center p-4 rounded-[2rem] bg-white dark:bg-[#0f1221] border border-gray-200 dark:border-white/5 w-full mb-8 shadow-sm"
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isLoggingOut, busy: isLoggingOut }}
+        className="mb-4 flex-row items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50 py-4 dark:border-red-400/20 dark:bg-red-400/10"
       >
         {isLoggingOut ? (
-          <ActivityIndicator color="#ef4444" />
+          <ActivityIndicator color={isDark ? "#fca5a5" : "#b91c1c"} />
         ) : (
-          <View className="flex-row gap-3 items-center justify-center">
-            <View className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-500/10 items-center justify-center">
-              <LogOut color="#ef4444" size={20} />
-            </View>
-            <Text className="text-red-600 font-bold text-lg">Logout</Text>
-          </View>
+          <>
+            <LogOut size={18} color={isDark ? "#fca5a5" : "#b91c1c"} />
+            <Text className="text-sm font-bold text-red-700 dark:text-red-300">
+              Sign out
+            </Text>
+          </>
         )}
       </Pressable>
-      {/* Danger Zone */}
-      <View className="bg-white flex flex-col items-start gap-4 dark:bg-[#0f1221] rounded-[32px] border border-gray-200 dark:border-white/5 p-8 mb-10 relative overflow-hidden shadow-sm">
-        <View className="flex-row items-center justify-center gap-2">
-          <Text className="text-2xl font-semibold text-red-600 uppercase tracking-wider">
-            Danger Zone
-          </Text>
-        </View>
-
-        <View className=" hover:focus:to-blue-400 rounded-full w-full">
-          <Text className="text-sm text-red-500/70 mb-6 leading-relaxed">
-            Permanently delete your account and all associated data. This action
-            cannot be undone.
-          </Text>
-          <Pressable
-            onPress={() => {
-              // Delete account logic
-            }}
-            className="w-full flex-row items-center justify-center gap-2 py-3 rounded-xl bg-red-600 hover:bg-red-500 shadow-lg shadow-red-600/20"
-          >
-            <LogOut color="#ffffff" size={20} />
-            <Text className="text-white font-bold">Delete Account</Text>
-          </Pressable>
-        </View>
-      </View>
     </ScrollView>
   );
 };

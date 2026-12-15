@@ -1,321 +1,242 @@
 import React from "react";
-import { View, Text, ScrollView, Pressable, RefreshControl } from "react-native";
+import { View, Text, ScrollView, Pressable, RefreshControl, ActivityIndicator } from "react-native";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
 import {
-  Bell,
-  Send,
-  Download,
-  Plus,
-  MoreHorizontal,
-  ArrowUpRight,
   ArrowDownLeft,
-  Activity,
-  Loader2,
+  ArrowRight,
+  ArrowUpRight,
+  CreditCard,
+  History,
+  Plus,
+  Send,
+  ShieldCheck,
+  Wallet,
 } from "lucide-react-native";
+import BrandLogo from "../../components/BrandLogo";
 import { useProfileQuery } from "../../services/auth.api.js";
 import {
   useGetAccountQuery,
   useCreateAccountMutation,
 } from "../../services/account.api.js";
 import { useGetHistoryQuery } from "../../services/transition.api.js";
+import { useThemePreferences } from "../../context/ThemePreferences";
+import NotificationBell from "../../components/NotificationBell";
+
+const money = (amount: number, currency = "INR") =>
+  Number(amount || 0).toLocaleString("en-IN", {
+    style: "currency",
+    currency: /^[A-Z]{3}$/.test(currency || "") ? currency : "INR",
+    maximumFractionDigits: 2,
+  });
 
 const Dashboard = () => {
-  const { colorScheme } = useColorScheme();
+  const { colorScheme } = useThemePreferences();
+  const isDark = colorScheme === "dark";
+  const primaryColor = isDark ? "#bfdbfe" : "#1d4ed8";
   const { data: profile, refetch: refetchProfile } = useProfileQuery({});
   const {
     data: accountData,
     isLoading: isAccountLoading,
-    error: accountError,
     refetch: refetchAccount,
   } = useGetAccountQuery({});
   const [createAccount, { isLoading: isCreating }] = useCreateAccountMutation();
-
-  const accountId = accountData?.account?._id;
+  const account = accountData?.account;
+  const accountId = account?._id;
+  const accountIsActive =
+    String(account?.status || "Active").toLowerCase() === "active";
   const {
     data: historyData,
     isLoading: isHistoryLoading,
     refetch: refetchHistory,
-  } = useGetHistoryQuery(accountId, {
-    skip: !accountId,
-  });
-
+  } = useGetHistoryQuery(accountId, { skip: !accountId });
   const [refreshing, setRefreshing] = React.useState(false);
+  const transactions = historyData?.transitions || [];
+  const firstName = profile?.user?.fullName?.firstName || "there";
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([
-      refetchProfile(),
-      refetchAccount(),
-      accountId ? refetchHistory() : Promise.resolve(),
-    ]);
-    setRefreshing(false);
-  }, [accountId]);
-
-  const handleCreateAccount = async () => {
     try {
-      await createAccount({}).unwrap();
-    } catch (err) {
-      console.error("Failed to create account:", err);
+      await Promise.all([
+        refetchProfile(),
+        refetchAccount(),
+        accountId ? refetchHistory() : Promise.resolve(),
+      ]);
+    } finally {
+      setRefreshing(false);
     }
-  };
+  }, [accountId, refetchAccount, refetchHistory, refetchProfile]);
 
-  if (isAccountLoading || isHistoryLoading) {
+  const isIncoming = (tx: any) =>
+    String(tx.toAccount?._id || tx.toAccount) === String(accountId);
+  const isOutgoing = (tx: any) =>
+    String(tx.fromAccount?._id || tx.fromAccount) === String(accountId);
+  const completed = transactions.filter((tx: any) => tx.status === "completed");
+  const income = completed.filter(isIncoming).reduce((sum: number, tx: any) => sum + Number(tx.amount || 0), 0);
+  const spending = completed.filter(isOutgoing).reduce((sum: number, tx: any) => sum + Number(tx.amount || 0), 0);
+
+  if (isAccountLoading || (accountId && isHistoryLoading)) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#0a1411]">
-        <Loader2 size={40} color="#3b82f6" />
+      <View className="flex-1 items-center justify-center bg-[#f3f6fc] dark:bg-[#091321]">
+        <ActivityIndicator size="large" color={isDark ? "#60a5fa" : "#2563eb"} />
+        <Text style={{ color: primaryColor }} className="mt-3 font-semibold">Loading your account...</Text>
       </View>
     );
   }
 
-  // State 1: No Account Found (404)
-  if ((accountError as any)?.status === 404 || !accountData?.account) {
+  if (!account) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#f8fafc] dark:bg-[#0a1411] p-6">
-        <View className="w-32 h-32 bg-blue-100 dark:bg-blue-900/30 rounded-full items-center justify-center mb-8">
-          <Activity size={48} color="#3b82f6" />
+      <View className="flex-1 items-center justify-center bg-[#f3f6fc] px-6 dark:bg-[#091321]">
+        <View className="w-full items-center rounded-[28px] border border-[#e1e8f2] bg-white p-7 dark:border-[#25344a] dark:bg-[#111d2d]">
+          <View className="mb-5 h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 dark:bg-blue-500">
+            <Wallet size={30} color="#ffffff" />
+          </View>
+          <Text className="mb-2 text-center text-2xl font-black text-black dark:text-white">Welcome, {firstName}</Text>
+          <Text className="mb-6 text-center text-sm leading-6 text-gray-600 dark:text-gray-400">
+            Create an account to see your balance and start banking with NeuroBank.
+          </Text>
+          <Pressable
+            onPress={() => createAccount({})}
+            disabled={isCreating}
+            className="w-full flex-row items-center justify-center gap-2 rounded-xl py-4"
+            style={{ backgroundColor: isDark ? "#3b82f6" : "#2563eb", opacity: isCreating ? 0.65 : 1 }}
+          >
+            <Plus size={18} color="#ffffff" />
+            <Text className="font-bold text-white">{isCreating ? "Creating account..." : "Create account"}</Text>
+          </Pressable>
         </View>
-        <Text className="text-3xl font-black text-gray-900 dark:text-white text-center mb-3 tracking-tight">
-          Welcome to NeuroBank
-        </Text>
-        <Text className="text-base text-gray-500 dark:text-gray-400 text-center mb-10 px-4">
-          Set up your core banking portfolio to unlock global liquidity and
-          intelligent insights.
-        </Text>
-        <Pressable
-          onPress={handleCreateAccount}
-          disabled={isCreating}
-          className={`w-full py-5 rounded-2xl flex-row items-center justify-center shadow-sm ${
-            isCreating ? "bg-gray-400" : "bg-[#159b7c]"
-          }`}
-        >
-          {isCreating ? (
-            <Loader2 size={24} color="#ffffff" />
-          ) : (
-            <Text className="text-white font-bold text-lg">
-              Initialize Portfolio
-            </Text>
-          )}
-        </Pressable>
       </View>
     );
   }
-
-  // State 2: Account Exists
-  const account = accountData.account;
-  const recentTransactions = historyData?.transitions?.slice(0, 3) || [];
-  const firstName = profile?.user?.fullName?.firstName || "User";
 
   return (
     <ScrollView
-      className="flex-1 bg-[#f8fafc] dark:bg-[#0a1411]"
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
+      className="flex-1 bg-[#f3f6fc] dark:bg-[#091321]"
+      contentContainerStyle={{ paddingBottom: 32 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryColor} />}
     >
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-6 pt-16 pb-6">
-        <View className="flex-row items-center gap-4">
-          <View className="w-12 h-12 rounded-full bg-[#159b7c] items-center justify-center shadow-sm">
-            <Text className="text-white font-black text-xl">
-              {firstName.charAt(0).toUpperCase()}
-            </Text>
-          </View>
+      <View className="px-5 pb-2 pt-14">
+        <View className="mb-5 flex-row items-center justify-between">
           <View>
-            <Text className="text-sm font-medium text-gray-500 dark:text-gray-400">
-              Good morning,
+            <View className="mb-2 flex-row items-center gap-2">
+              <BrandLogo compact />
+            </View>
+            <Text className="mb-1 text-[13px] text-gray-500 dark:text-gray-400">
+              {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
             </Text>
-            <Text className="text-xl font-black text-gray-900 dark:text-white tracking-tight">
-              {firstName}
+            <Text className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-blue-700 dark:text-blue-300">
+              {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
             </Text>
+            <Text className="text-[26px] font-black tracking-tight text-gray-950 dark:text-white">{greeting}, {firstName}</Text>
+            <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">Here is your account at a glance.</Text>
           </View>
-        </View>
-        <View className="relative w-10 h-10 bg-white dark:bg-white/5 rounded-full items-center justify-center border border-gray-100 dark:border-white/10 shadow-sm">
-          <Bell
-            size={20}
-            color={colorScheme === "dark" ? "#9ca3af" : "#4b5563"}
+          <NotificationBell
+            transactions={transactions}
+            accountId={accountId}
+            userId={profile?.user?._id}
+            currency={account.currency}
+            isDark={isDark}
           />
-          <View className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-[#050714]"></View>
         </View>
-      </View>
 
-      {/* Balance Overview */}
-      <View className="px-6 mb-8 mt-2">
-        <View className="bg-white dark:bg-[#111424] rounded-[2rem] p-6 shadow-md border border-gray-100 dark:border-white/5">
-          <View className="flex-row justify-between items-center mb-6">
-            <Text className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-              Total Wealth
-            </Text>
-            <View className="flex-row items-center gap-1 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full">
-              <ArrowUpRight size={12} color="#10b981" />
-              <Text className="text-xs font-bold text-emerald-600">2.4%</Text>
+        <View className="relative mb-4 overflow-hidden rounded-[26px] border border-blue-200/10 bg-[#142746] p-5 shadow-xl shadow-blue-950/15">
+          <View className="absolute -right-12 -top-14 h-56 w-56 rounded-full border border-blue-200/15" />
+          <View className="absolute -right-4 -top-8 h-40 w-40 rounded-full bg-blue-400/10" />
+          <View className="relative">
+            <View className="mb-6 flex-row items-center justify-between">
+              <View className="flex-row items-center gap-2">
+                <Wallet size={17} color="#93c5fd" />
+                <Text className="text-[13px] font-bold text-white/70">Total balance</Text>
+              </View>
+              <View className={`rounded-full border px-2.5 py-1 ${
+                accountIsActive
+                  ? "border-emerald-300/25 bg-emerald-400/10"
+                  : "border-white/15 bg-white/10"
+              }`}>
+                <Text className={`text-[10px] font-bold ${
+                  accountIsActive ? "text-emerald-100" : "text-white/75"
+                }`}>{account.status || "Active"}</Text>
+              </View>
+            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit className="mb-1 text-[32px] font-black tracking-tight text-white">{money(account.balance, account.currency)}</Text>
+            <Text className="mb-5 text-xs text-white/55">Account ending in {String(account.accountNumber || "").slice(-4)}</Text>
+            <View className="flex-row gap-3">
+              <Pressable onPress={() => router.push("/(tabs)/transfer")} className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-blue-500 py-3.5">
+                <Send size={16} color="#ffffff" /><Text className="text-[13px] font-bold text-white">Send money</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push("/(tabs)/account")} className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 py-3.5">
+                <CreditCard size={16} color="#ffffff" /><Text className="text-[13px] font-bold text-white">Account</Text>
+              </Pressable>
             </View>
           </View>
-
-          <View className="flex-row items-baseline mb-2">
-            <Text className="text-2xl font-black text-gray-400 mr-1">
-              {account.currency === "INR" ? "₹" : "$"}
-            </Text>
-            <Text className="text-5xl font-black text-gray-900 dark:text-white tracking-tighter">
-              {account.balance.toLocaleString("en-IN", {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}
-              <Text className="text-2xl text-gray-400 font-bold">
-                .{(account.balance % 1).toFixed(2).substring(2) || "00"}
-              </Text>
-            </Text>
-          </View>
-          <Text className="text-xs font-medium text-gray-400">
-            Across all asset classes
-          </Text>
-        </View>
-      </View>
-
-      {/* Quick Actions */}
-      <View className="flex-row justify-between px-8 mb-10">
-        {[
-          {
-            label: "Send",
-            icon: Send,
-            colorCode: "#3b82f6",
-            route: "/(tabs)/transfer",
-          },
-          {
-            label: "Receive",
-            icon: Download,
-            colorCode: "#10b981",
-            route: null,
-          },
-          { label: "Top Up", icon: Plus, colorCode: "#a855f7", route: null },
-          {
-            label: "More",
-            icon: MoreHorizontal,
-            colorCode: "#6b7280",
-            route: null,
-          },
-        ].map((action, i) => (
-          <View key={i} className="items-center">
-            <Pressable
-              onPress={() => action.route && router.push(action.route as any)}
-              className="w-14 h-14 rounded-2xl bg-white dark:bg-[#111424] border border-gray-100 dark:border-white/5 items-center justify-center shadow-sm mb-3"
-            >
-              <action.icon size={22} color={action.colorCode} />
-            </Pressable>
-            <Text className="text-xs font-bold text-gray-600 dark:text-gray-400">
-              {action.label}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      {/* Recent Activity Snapshot */}
-      <View className="px-6 mb-8">
-        <View className="flex-row justify-between items-center mb-6">
-          <Text className="text-lg font-black text-gray-900 dark:text-white">
-            Recent Activity
-          </Text>
-          <Pressable onPress={() => router.push("/(tabs)/history")}>
-            <Text className="text-sm font-bold text-[#13866e]">See All</Text>
-          </Pressable>
         </View>
 
-        <View className="bg-white dark:bg-[#111424] rounded-[2rem] p-4 shadow-sm border border-gray-100 dark:border-white/5">
-          {recentTransactions.length > 0 ? (
-            recentTransactions.map((tx: any, index: number) => {
-              const isDebit =
-                String(tx.fromAccount?._id || tx.fromAccount) ===
-                String(accountId);
-              return (
-                <View
-                  key={tx._id}
-                  className={`flex-row justify-between items-center py-4 px-2 ${
-                    index !== recentTransactions.length - 1
-                      ? "border-b border-gray-50 dark:border-white/5"
-                      : ""
-                  }`}
-                >
-                  <View className="flex-row items-center gap-4">
-                    <View
-                      className={`w-10 h-10 rounded-full items-center justify-center ${
-                        isDebit
-                          ? "bg-gray-50 dark:bg-white/5"
-                          : "bg-emerald-50 dark:bg-emerald-500/10"
-                      }`}
-                    >
-                      {isDebit ? (
-                        <ArrowUpRight size={18} color="#6b7280" />
-                      ) : (
-                        <ArrowDownLeft size={18} color="#10b981" />
-                      )}
-                    </View>
-                    <View>
-                      <Text className="text-sm font-bold text-gray-900 dark:text-white mb-0.5">
-                        {isDebit
-                          ? tx.toAccount?.accountNumber
-                            ? `To ${tx.toAccount.accountNumber.slice(-4)}`
-                            : "Outbound Transfer"
-                          : "Inbound Transfer"}
-                      </Text>
-                      <Text className="text-xs font-medium text-gray-400">
-                        {new Date(tx.createdAt).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text
-                    className={`text-base font-black tracking-tight ${
-                      isDebit
-                        ? "text-gray-900 dark:text-white"
-                        : "text-emerald-500"
-                    }`}
-                  >
-                    {isDebit ? "-" : "+"}
-                    {tx.amount.toLocaleString("en-IN")}
-                  </Text>
-                </View>
-              );
-            })
-          ) : (
-            <View className="py-8 items-center justify-center">
-              <Activity size={32} color="#9ca3af" className="mb-3 opacity-50" />
-              <Text className="text-sm font-bold text-gray-500 dark:text-gray-400">
-                No recent activity
-              </Text>
+        <View className="mb-5 flex-row gap-3">
+          {[
+            { label: "Money in", amount: income, icon: ArrowDownLeft, color: isDark ? "#6ee7b7" : "#047857", bg: isDark ? "#12352f" : "#ecfdf5" },
+            { label: "Money out", amount: spending, icon: ArrowUpRight, color: isDark ? "#93c5fd" : "#2563eb", bg: isDark ? "#172a46" : "#eff6ff" },
+          ].map(({ label, amount, icon: Icon, color, bg }) => (
+            <View key={label} className="flex-1 rounded-2xl border border-[#e1e8f2] bg-white p-4 dark:border-[#25344a] dark:bg-[#111d2d]">
+              <View className="mb-3 h-8 w-8 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}><Icon size={16} color={color} /></View>
+              <Text className="mb-1 text-[11px] text-gray-500 dark:text-gray-400">{label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit className={`text-[17px] font-black ${label === "Money in" ? "text-emerald-700 dark:text-emerald-300" : "text-gray-950 dark:text-white"}`}>{money(amount, account.currency)}</Text>
             </View>
-          )}
+          ))}
         </View>
-      </View>
 
-      {/* Cashflow Insights Visual */}
-      <View className="px-6 mb-6">
-        <View className="bg-indigo-600 rounded-[2rem] p-6 shadow-md overflow-hidden relative">
-          <View className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full"></View>
-          <View className="absolute bottom-[-20px] right-10 w-16 h-16 bg-black/10 rounded-full"></View>
-
-          <View className="flex-row justify-between items-start mb-6">
-            <View>
-              <Text className="text-indigo-200 font-bold text-xs uppercase tracking-widest mb-1">
-                Cashflow
-              </Text>
-              <Text className="text-white font-black text-xl">Healthy</Text>
-            </View>
-            <Activity size={24} color="#c7d2fe" />
+        <View className="mb-5 rounded-2xl border border-[#e1e8f2] bg-white p-4 dark:border-[#25344a] dark:bg-[#111d2d]">
+          <View className="mb-3 flex-row items-center justify-between">
+            <View><Text className="text-[15px] font-bold text-black dark:text-white">Quick actions</Text><Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">Your everyday banking</Text></View>
+            <Plus size={17} color={primaryColor} />
           </View>
-
-          {/* Simple Mock Chart */}
-          <View className="flex-row gap-2 h-12 items-end mt-4">
-            {[40, 70, 45, 90, 60, 80, 50].map((height, idx) => (
-              <View
-                key={idx}
-                className="flex-1 bg-white/20 rounded-t-md"
-                style={{ height: `${height}%` }}
-              />
+          <View className="flex-row justify-between">
+            {[
+              { label: "Transfer", icon: Send, route: "/(tabs)/transfer", color: isDark ? "#93c5fd" : "#2563eb", bg: isDark ? "#172a46" : "#eff6ff" },
+              { label: "Account", icon: CreditCard, route: "/(tabs)/account", color: isDark ? "#93c5fd" : "#2563eb", bg: isDark ? "#172a46" : "#eff6ff" },
+              { label: "Activity", icon: History, route: "/(tabs)/history", color: isDark ? "#93c5fd" : "#2563eb", bg: isDark ? "#172a46" : "#eff6ff" },
+              { label: "Profile", icon: ShieldCheck, route: "/(tabs)/profile", color: isDark ? "#93c5fd" : "#2563eb", bg: isDark ? "#172a46" : "#eff6ff" },
+            ].map(({ label, icon: Icon, route, color, bg }) => (
+              <Pressable key={label} onPress={() => router.push(route as any)} className="items-center">
+                <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: bg }}><Icon size={19} color={color} /></View>
+                <Text className="text-[10px] font-bold text-gray-600 dark:text-gray-300">{label}</Text>
+              </Pressable>
             ))}
           </View>
+        </View>
+
+        <View className="overflow-hidden rounded-2xl border border-[#e1e8f2] bg-white dark:border-[#25344a] dark:bg-[#111d2d]">
+          <View className="flex-row items-center justify-between border-b border-[#e1e8f2] px-4 py-4 dark:border-[#25344a]">
+            <View><Text className="text-[15px] font-bold text-black dark:text-white">Recent transactions</Text><Text className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">Your latest account activity</Text></View>
+            <Pressable onPress={() => router.push("/(tabs)/history")} className="flex-row items-center gap-1"><Text className="text-xs font-bold text-black dark:text-white">View all</Text><ArrowRight size={13} color={primaryColor} /></Pressable>
+          </View>
+          {transactions.length ? transactions.slice(0, 4).map((tx: any, index: number, list: any[]) => {
+            const incoming = isIncoming(tx);
+            return (
+              <View key={tx._id} className={`flex-row items-center gap-3 px-4 py-3.5 ${index !== list.length - 1 ? "border-b border-[#e1e8f2] dark:border-[#25344a]" : ""}`}>
+                <View className={`h-10 w-10 items-center justify-center rounded-xl ${
+                  incoming
+                    ? "bg-emerald-50 dark:bg-emerald-400/10"
+                    : "bg-blue-50 dark:bg-blue-400/10"
+                }`}>
+                  {incoming
+                    ? <ArrowDownLeft size={17} color={isDark ? "#6ee7b7" : "#047857"} />
+                    : <ArrowUpRight size={17} color={isDark ? "#bfdbfe" : "#1d4ed8"} />}
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="text-[13px] font-bold text-black dark:text-white">{incoming ? "Money received" : "Money sent"}</Text>
+                  <Text className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{new Date(tx.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</Text>
+                </View>
+                <Text className={`text-[13px] font-extrabold ${incoming ? "text-emerald-700 dark:text-emerald-300" : "text-gray-950 dark:text-white"}`}>{incoming ? "+" : "−"}{money(tx.amount, account.currency)}</Text>
+              </View>
+            );
+          }) : (
+            <View className="items-center px-6 py-8">
+              <Text className="text-sm font-bold text-gray-700 dark:text-gray-300">No transactions yet</Text>
+              <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">Your activity will appear here.</Text>
+            </View>
+          )}
         </View>
       </View>
     </ScrollView>

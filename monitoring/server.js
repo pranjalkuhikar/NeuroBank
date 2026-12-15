@@ -67,6 +67,29 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { services: results, checkedAt: new Date().toISOString() });
   }
 
+  if (req.method === "GET" && url.pathname === "/api/test-suites") {
+    return send(res, 200, {
+      latestRun: null,
+      suites: [
+        {
+          id: "transition-rules",
+          name: "Transition utility unit tests",
+          description: "Validates positive amount parsing and ledger balance calculations.",
+          testCases: 4,
+          command: "cd transition && npm test",
+          status: "automated",
+        },
+      ],
+      planned: [
+        { name: "API integration tests", description: "Exercise registration, login, account creation, funding and transfer endpoints against an isolated test database." },
+        { name: "Insufficient funds & balance safety", description: "Verify rejected transfers do not create debit or credit ledger entries and balances never become negative." },
+        { name: "Idempotency tests", description: "Verify retries do not process the same funding or transfer request twice." },
+        { name: "End-to-end user journeys", description: "Test a complete customer journey through the web application." },
+        { name: "Security tests", description: "Check protected routes, role permissions, invalid tokens and account ownership." },
+      ],
+    });
+  }
+
   if (req.method === "GET" && url.pathname === "/api/events") {
     return send(res, 200, { events });
   }

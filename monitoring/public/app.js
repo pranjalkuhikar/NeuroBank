@@ -151,7 +151,7 @@ function renderReportCases() {
   const visible = tests.filter((item) => filter === "all" || item.status === filter);
   $("reportCases").innerHTML = visible.length ? visible.map((item, index) => `
     <article class="report-case ${escapeHtml(item.status)}"><span class="report-case-status">${item.status === "passed" ? "✓" : "✕"}</span>
-    <div class="report-case-main"><b>${escapeHtml(item.name)}</b><small>CASE ${index + 1}</small>${item.directive ? `<p>${escapeHtml(item.directive)}</p>` : ""}</div>
+    <div class="report-case-main"><b>${escapeHtml(item.name)}</b><small>CASE ${index + 1}</small>${item.directive ? `<p>${escapeHtml(item.directive)}</p>` : ""}${item.details ? `<details class="report-case-details"><summary>Failure details</summary><pre>${escapeHtml(item.details)}</pre></details>` : ""}</div>
     <span class="report-case-badge ${escapeHtml(item.status)}">${escapeHtml(item.status.toUpperCase())}</span></article>`).join("") : '<div class="loading-state">No individual test-case records are available for this run. Check the full runner output below.</div>';
 }
 function renderTestRun(run) {

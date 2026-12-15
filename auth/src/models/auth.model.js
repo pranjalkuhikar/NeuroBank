@@ -42,18 +42,37 @@ const userSchema = new mongoose.Schema(
       default: false,
       select: false,
     },
+    transactionPin: {
+      type: String,
+      select: false,
+    },
+    hasPin: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true },
 );
 
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
+  if (this.isModified("password")) {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+  }
+  if (this.isModified("transactionPin") && this.transactionPin) {
+    const salt = await bcrypt.genSalt(10);
+    this.transactionPin = await bcrypt.hash(this.transactionPin, salt);
+    this.hasPin = true;
+  }
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
+};
+
+userSchema.methods.matchPin = async function (enteredPin) {
+  if (!this.transactionPin) return false;
+  return await bcrypt.compare(String(enteredPin), this.transactionPin);
 };
 
 const User = mongoose.model("User", userSchema);

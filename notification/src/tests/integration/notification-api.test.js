@@ -24,3 +24,8 @@ test("notification service responds at its root endpoint", async () => {
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "Hello World!");
 });
+
+test("notificationConsumer module registers account_created email handler cleanly", async () => {
+  const mod = await import("../../broker/notificationConsumer.js");
+  assert.equal(typeof mod.initNotificationConsumer, "function");
+});

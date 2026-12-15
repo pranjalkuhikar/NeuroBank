@@ -54,4 +54,6 @@ ledgerSchema.pre("deleteMany", preventLedgerModification);
 ledgerSchema.pre("remove", preventLedgerModification);
 ledgerSchema.pre("delete", preventLedgerModification);
 
+ledgerSchema.index({ accountId: 1, type: 1 });
+
 export default mongoose.model("Ledger", ledgerSchema);

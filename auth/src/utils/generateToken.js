@@ -8,6 +8,7 @@ const generateToken = (user) => {
       fullName: user.fullName,
       email: user.email,
       systemUser: user.systemUser,
+      hasPin: Boolean(user.hasPin),
     },
     config.JWT_SECRET,
     {

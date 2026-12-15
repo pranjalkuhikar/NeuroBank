@@ -32,7 +32,7 @@ function send(res, status, data, headers = {}) {
 function broadcast(event) {
   events.push(event);
   if (events.length > HISTORY_LIMIT) events.shift();
-  const payload = `data: ${JSON.stringify(event)}\\n\\n`;
+  const payload = `data: ${JSON.stringify(event)}\n\n`;
   for (const client of clients) client.write(payload);
 }
 
@@ -308,7 +308,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/stream") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive", "access-control-allow-origin": "*" });
-    res.write(`data: ${JSON.stringify({ event: "stream.connected", timestamp: new Date().toISOString() })}\\n\\n`);
+    res.write(`data: ${JSON.stringify({ event: "stream.connected", timestamp: new Date().toISOString() })}\n\n`);
     clients.add(res);
     req.on("close", () => clients.delete(res));
     return;

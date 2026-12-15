@@ -1,12 +1,15 @@
-import { createElement } from "react";
-import { CalendarDays, Check, CircleHelp, LockKeyhole, Mail, Moon, Sun, UserRound } from "lucide-react";
+import { createElement, useState } from "react";
+import { CalendarDays, Check, CircleHelp, KeyRound, LockKeyhole, Mail, Moon, Sun, UserRound } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useProfileQuery } from "../services/auth.api";
+import TransactionPinModal from "../components/TransactionPinModal";
 
 const ProfilePage = () => {
   const { theme, setTheme } = useTheme();
   const { data } = useProfileQuery();
+  const [pinModalOpen, setPinModalOpen] = useState(false);
   const user = data?.user;
+  const hasPin = Boolean(user?.hasPin);
   const firstName = user?.fullName?.firstName || "User";
   const lastName = user?.fullName?.lastName || "";
   const initials = `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase();
@@ -205,6 +208,44 @@ const ProfilePage = () => {
             </p>
           </section>
 
+          <section className="app-card flex flex-col justify-between p-5 sm:p-6 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-900/15 dark:bg-blue-500">
+                  <KeyRound className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <h2 className="text-base font-extrabold tracking-tight text-gray-950 dark:text-white">
+                    Transaction PIN
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    {hasPin
+                      ? "Your personal 4-digit PIN is active for all money transfers."
+                      : "Set a 4-digit PIN to authorize transfers."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                    hasPin
+                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                      : "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
+                  }`}
+                >
+                  {hasPin ? "PIN active" : "Not set"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPinModalOpen(true)}
+                  className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
+                >
+                  {hasPin ? "Change PIN" : "Set 4-digit PIN"}
+                </button>
+              </div>
+            </div>
+          </section>
+
           <section className="relative flex items-start gap-4 overflow-hidden rounded-[22px] border border-blue-100 bg-gradient-to-r from-blue-50/80 via-white to-white p-5 sm:p-6 lg:col-span-2 dark:border-blue-300/10 dark:from-[#14233a] dark:via-[#111d2d] dark:to-[#111d2d]">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#14243a] text-blue-200 dark:bg-blue-400/10 dark:text-blue-200">
               <LockKeyhole className="h-[18px] w-[18px]" />
@@ -225,6 +266,13 @@ const ProfilePage = () => {
           </section>
         </div>
       </div>
+      <TransactionPinModal
+        isOpen={pinModalOpen}
+        mode={hasPin ? "change" : "setup"}
+        allowDismiss
+        onDismiss={() => setPinModalOpen(false)}
+        onSuccess={() => setPinModalOpen(false)}
+      />
     </main>
   );
 };

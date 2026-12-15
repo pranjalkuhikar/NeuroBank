@@ -56,6 +56,7 @@ const History = () => {
       tx._id,
       tx.status,
       tx.amount,
+      tx.note,
       isDebit ? "money sent outbound debit" : "money received inbound credit",
       otherAccount?.accountNumber,
       formatDate(tx.createdAt),
@@ -213,6 +214,7 @@ const History = () => {
                         {otherAccount?.accountNumber
                           ? `account ending ${String(otherAccount.accountNumber).slice(-4)}`
                           : "NeuroBank account"}
+                        {tx.note ? ` · ${tx.note}` : ""}
                       </span>
                     </span>
                     <span className="order-3 flex w-full items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400 sm:order-none sm:w-auto sm:flex-col sm:items-start sm:gap-1">

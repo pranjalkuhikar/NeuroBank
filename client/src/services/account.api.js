@@ -24,6 +24,13 @@ export const accountApi = createApi({
       }),
       providesTags: ["Account"],
     }),
+    getAccounts: build.query({
+      query: () => ({
+        url: "/getAccounts",
+        method: "GET",
+      }),
+      providesTags: ["Account"],
+    }),
     user: build.query({
       query: () => ({
         url: "/user",
@@ -33,5 +40,9 @@ export const accountApi = createApi({
   }),
 });
 
-export const { useCreateAccountMutation, useGetAccountQuery, useProfileQuery } =
-  accountApi;
+export const {
+  useCreateAccountMutation,
+  useGetAccountQuery,
+  useGetAccountsQuery,
+  useUserQuery,
+} = accountApi;

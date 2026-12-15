@@ -15,6 +15,7 @@ export const startAccountConsumer = async () => {
         console.log(`Account ${_id} synced successfully`);
       } catch (error) {
         console.error(`Error syncing account ${_id}:`, error);
+        throw error;
       }
     });
     console.log("Account consumer started");

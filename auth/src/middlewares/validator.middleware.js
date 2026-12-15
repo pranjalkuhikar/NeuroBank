@@ -66,3 +66,27 @@ export const loginValidator = [
 
   handleValidationErrors,
 ];
+
+export const setupPinValidator = [
+  body("pin")
+    .customSanitizer((value) => String(value ?? "").trim())
+    .matches(/^\d{4}$/)
+    .withMessage("Transaction PIN must be exactly 4 digits"),
+
+  body("currentPin")
+    .optional({ values: "falsy" })
+    .customSanitizer((value) => String(value ?? "").trim())
+    .matches(/^\d{4}$/)
+    .withMessage("Current PIN must be exactly 4 digits"),
+
+  handleValidationErrors,
+];
+
+export const pinValidator = [
+  body("pin")
+    .customSanitizer((value) => String(value ?? "").trim())
+    .matches(/^\d{4}$/)
+    .withMessage("Transaction PIN must be exactly 4 digits"),
+
+  handleValidationErrors,
+];

@@ -80,8 +80,10 @@ const attachConsumer = async ({ queueName, callback }) => {
       activeChannel.ack(msg);
     } catch (error) {
       console.error(`Error processing message from ${queueName}:`, error);
+      const isMalformed = error instanceof SyntaxError;
+      const shouldRequeue = !isMalformed && !msg.fields?.redelivered;
       try {
-        activeChannel.nack(msg, false, true);
+        activeChannel.nack(msg, false, shouldRequeue);
       } catch (ackError) {
         console.error(
           `Failed to nack message from ${queueName}:`,

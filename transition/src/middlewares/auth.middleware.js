@@ -52,6 +52,7 @@ export const authMiddleware = async (req, res, next) => {
 
   try {
     req.user = await verifySession(token);
+    req.authToken = token;
     return next();
   } catch (error) {
     return handleAuthError(error, res);

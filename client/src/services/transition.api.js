@@ -18,10 +18,15 @@ export const transitionApi = createApi({
       invalidatesTags: ["Transition"],
     }),
     getHistory: build.query({
-      query: (accountId) => ({
-        url: `/history/${accountId}`,
-        method: "GET",
-      }),
+      query: (arg) => {
+        const accountId = typeof arg === "object" ? arg.accountId : arg;
+        const page = typeof arg === "object" && arg.page ? arg.page : 1;
+        const limit = typeof arg === "object" && arg.limit ? arg.limit : 50;
+        return {
+          url: `/history/${accountId}?page=${page}&limit=${limit}`,
+          method: "GET",
+        };
+      },
       providesTags: ["Transition"],
     }),
   }),

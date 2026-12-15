@@ -1,7 +1,9 @@
+import React, { useState } from "react";
 import { ScrollView, View, Text, Pressable, ActivityIndicator } from "react-native";
 import {
   CalendarDays,
   CircleHelp,
+  KeyRound,
   LockKeyhole,
   LogOut,
   Mail,
@@ -11,6 +13,7 @@ import {
 } from "lucide-react-native";
 import { useThemePreferences } from "../../context/ThemePreferences";
 import BrandLogo from "../../components/BrandLogo";
+import TransactionPinModal from "../../components/TransactionPinModal";
 import {
   useProfileQuery,
   useLogoutMutation,
@@ -26,6 +29,7 @@ const Profile = () => {
   const theme = colorScheme ?? "light";
   const isDark = theme === "dark";
   const dispatch = useDispatch();
+  const [pinModalVisible, setPinModalVisible] = useState(false);
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const { data } = useProfileQuery(undefined, {
     refetchOnMountOrArgChange: true,
@@ -33,6 +37,7 @@ const Profile = () => {
     refetchOnFocus: true,
   });
   const user = data?.user;
+  const hasPin = Boolean(user?.hasPin);
   const firstName = user?.fullName?.firstName || "User";
   const lastName = user?.fullName?.lastName || "";
   const initials = `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase();
@@ -233,6 +238,49 @@ const Profile = () => {
         </Text>
       </View>
 
+      <View className="mb-5 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#111d2d]">
+        <View className="mb-3 flex-row items-center justify-between gap-3">
+          <View className="flex-row items-center gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 dark:bg-blue-500">
+              <KeyRound size={18} color="#ffffff" />
+            </View>
+            <View>
+              <Text className="text-base font-bold text-gray-950 dark:text-white">
+                Transaction PIN
+              </Text>
+              <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                {hasPin ? "4-digit PIN active" : "Required before transfers"}
+              </Text>
+            </View>
+          </View>
+          <View
+            className={`rounded-full px-3 py-1 ${
+              hasPin
+                ? "bg-emerald-50 dark:bg-emerald-400/10"
+                : "bg-amber-50 dark:bg-amber-400/10"
+            }`}
+          >
+            <Text
+              className={`text-[10px] font-black uppercase tracking-wider ${
+                hasPin
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-amber-700 dark:text-amber-300"
+              }`}
+            >
+              {hasPin ? "Active" : "Not set"}
+            </Text>
+          </View>
+        </View>
+        <Pressable
+          onPress={() => setPinModalVisible(true)}
+          className="mt-2 items-center justify-center rounded-xl bg-blue-600 py-3 dark:bg-blue-500"
+        >
+          <Text className="text-xs font-extrabold text-white">
+            {hasPin ? "Change 4-digit PIN" : "Set 4-digit PIN"}
+          </Text>
+        </Pressable>
+      </View>
+
       <View className="mb-5 flex-row items-start gap-3 rounded-[22px] border border-blue-100 bg-blue-50 p-4 dark:border-blue-300/10 dark:bg-[#14233a]">
         <View className="h-10 w-10 items-center justify-center rounded-2xl bg-[#14243a] dark:bg-blue-400/10">
           <LockKeyhole size={17} color={isDark ? "#bfdbfe" : "#dbeafe"} />
@@ -270,6 +318,13 @@ const Profile = () => {
           </>
         )}
       </Pressable>
+      <TransactionPinModal
+        visible={pinModalVisible}
+        mode={hasPin ? "change" : "setup"}
+        allowDismiss
+        onDismiss={() => setPinModalVisible(false)}
+        onSuccess={() => setPinModalVisible(false)}
+      />
     </ScrollView>
   );
 };

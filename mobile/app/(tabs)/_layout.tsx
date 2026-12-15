@@ -1,4 +1,5 @@
-import { Tabs, Redirect } from "expo-router";
+import { useState } from "react";
+import { Tabs, Redirect, usePathname } from "expo-router";
 import {
   ArrowLeftRight,
   CreditCard,
@@ -9,11 +10,14 @@ import {
 import { useProfileQuery } from "../../services/auth.api.js";
 import { useThemePreferences } from "../../context/ThemePreferences";
 import { View, Text } from "react-native";
+import TransactionPinModal from "../../components/TransactionPinModal";
 
 export default function TabLayout() {
   const { colorScheme } = useThemePreferences();
   const isDark = colorScheme === "dark";
   const activeColor = isDark ? "#60a5fa" : "#2563eb";
+  const pathname = usePathname();
+  const [pinPromptDismissed, setPinPromptDismissed] = useState(false);
   const {
     data: user,
     isLoading,
@@ -35,7 +39,12 @@ export default function TabLayout() {
 
   if (isError || !user) return <Redirect href="/login" />;
 
+  const needsPin = Boolean(user?.user) && !user.user.hasPin;
+  const isTransferTab = pathname?.includes("/transfer");
+  const showPinPrompt = needsPin && !isTransferTab && !pinPromptDismissed;
+
   return (
+    <View className="flex-1">
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -92,5 +101,13 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    <TransactionPinModal
+      visible={showPinPrompt}
+      mode="setup"
+      allowDismiss
+      onDismiss={() => setPinPromptDismissed(true)}
+      onSuccess={() => setPinPromptDismissed(true)}
+    />
+    </View>
   );
 }

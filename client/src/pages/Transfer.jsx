@@ -1,14 +1,19 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   AlertCircle,
   History,
   ShieldCheck,
   User,
 } from "lucide-react";
+import { useProfileQuery } from "../services/auth.api";
 import { useGetAccountQuery } from "../services/account.api";
 import {
   useCreateTransitionMutation,
@@ -16,10 +21,16 @@ import {
 } from "../services/transition.api";
 import { useDispatch } from "react-redux";
 import { accountApi } from "../services/account.api";
+import CelebrationBurst from "../components/CelebrationBurst";
+import TransactionPinModal from "../components/TransactionPinModal";
 
 const Transfer = () => {
   const [step, setStep] = useState(1);
   const [errorMsg, setErrorMsg] = useState("");
+  const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [showPinSetup, setShowPinSetup] = useState(false);
   const [formData, setFormData] = useState({
     recipientName: "",
     accountNumber: "",
@@ -28,7 +39,10 @@ const Transfer = () => {
     note: "",
   });
 
+  const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { data: profileData } = useProfileQuery();
+  const hasPin = Boolean(profileData?.user?.hasPin);
   const { data: accountData, isLoading: isAccountLoading } =
     useGetAccountQuery();
   const accountId = accountData?.account?._id;
@@ -42,13 +56,48 @@ const Transfer = () => {
     { isLoading: isTransitioning, data: transitionResponse },
   ] = useCreateTransitionMutation();
 
-  const handleNext = () => setStep(step + 1);
+  const handleNext = () => {
+    setErrorMsg("");
+    const parsedAmount = Number(formData.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg("Enter a valid positive transfer amount.");
+      return;
+    }
+    if (Math.abs(parsedAmount * 100 - Math.round(parsedAmount * 100)) > 1e-8) {
+      setErrorMsg("Amount can have at most 2 decimal places.");
+      return;
+    }
+    if (
+      accountData?.account?.accountNumber &&
+      String(formData.accountNumber).trim() === String(accountData.account.accountNumber).trim()
+    ) {
+      setErrorMsg("You cannot transfer money to the same source account.");
+      return;
+    }
+    setIdempotencyKey(crypto.randomUUID());
+    setPin("");
+    setStep(2);
+    if (profileData?.user && !hasPin) {
+      setShowPinSetup(true);
+    }
+  };
   const handleBack = () => {
     setErrorMsg("");
-    setStep(step - 1);
+    setPin("");
+    setStep(1);
   };
 
   const handleConfirmTransfer = async () => {
+    if (!hasPin) {
+      setShowPinSetup(true);
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pin)) {
+      setErrorMsg("Enter your 4-digit transaction PIN to authorize this transfer.");
+      return;
+    }
+
     if (accountData?.account?.balance < Number(formData.amount)) {
       setErrorMsg("Insufficient balance for this transfer.");
       return;
@@ -61,19 +110,28 @@ const Transfer = () => {
     }
 
     try {
+      const requestKey = idempotencyKey || crypto.randomUUID();
+      if (!idempotencyKey) setIdempotencyKey(requestKey);
+
       const result = await createTransition({
         fromAccount: accountId,
-        toAccount: formData.accountNumber,
+        toAccount: formData.accountNumber.trim(),
         amount: Number(formData.amount),
-        idempotencyKey: crypto.randomUUID(),
+        note: formData.note.trim(),
+        pin,
+        idempotencyKey: requestKey,
       }).unwrap();
 
       if (result) {
         // Invalidate account cache to refetch balance in real-time
         dispatch(accountApi.util.invalidateTags(["Account"]));
+        setPin("");
         setStep(3);
       }
     } catch (err) {
+      if (err?.data?.code === "PIN_NOT_SET") {
+        setShowPinSetup(true);
+      }
       setErrorMsg(
         err?.data?.message || "Something went wrong. Please try again.",
       );
@@ -195,6 +253,12 @@ const Transfer = () => {
           {/* Transfer Logic */}
           {step === 1 && (
               <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                {errorMsg && (
+                  <div role="alert" className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">
+                    <AlertCircle className="h-5 w-5 shrink-0" />
+                    <p className="font-bold">{errorMsg}</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {/* Source Account Card */}
                 <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1b2b44] via-[#142746] to-[#091321] p-6 text-white shadow-xl shadow-blue-950/15 sm:p-7">
@@ -443,6 +507,64 @@ const Transfer = () => {
                       )}
                     </div>
 
+                    {!hasPin ? (
+                      <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 dark:border-amber-400/25 dark:bg-amber-400/10">
+                        <div className="flex items-start gap-3">
+                          <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
+                          <div className="flex-1">
+                            <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                              4-digit Transaction PIN required
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-amber-800/80 dark:text-amber-200/80">
+                              Set your 4-digit PIN before completing your first transfer.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setShowPinSetup(true)}
+                              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-amber-700 dark:bg-amber-500"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                              Set 4-digit PIN
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.06]">
+                        <div className="mb-2 flex items-center justify-between">
+                          <label
+                            htmlFor="transfer-pin-input"
+                            className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-800 dark:text-blue-200"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            Enter 4-digit Transaction PIN
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setShowPin((visible) => !visible)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-300"
+                          >
+                            {showPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            {showPin ? "Hide" : "Show"}
+                          </button>
+                        </div>
+                        <input
+                          id="transfer-pin-input"
+                          type={showPin ? "text" : "password"}
+                          inputMode="numeric"
+                          maxLength={4}
+                          autoComplete="off"
+                          placeholder="••••"
+                          value={pin}
+                          onChange={(e) => {
+                            setErrorMsg("");
+                            setPin(e.target.value.replace(/\D/g, "").slice(0, 4));
+                          }}
+                          className="w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-center font-mono text-2xl font-extrabold tracking-[0.6em] text-gray-950 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-white/10 dark:bg-[#0b1728] dark:text-white dark:focus:border-blue-400"
+                        />
+                      </div>
+                    )}
+
                     <div className="flex gap-3 pt-1">
                       <button
                         onClick={handleBack}
@@ -475,30 +597,43 @@ const Transfer = () => {
           {step === 3 && (
             <div className="mx-auto max-w-xl animate-in zoom-in-95 fade-in duration-500">
               <div className="relative overflow-hidden rounded-[28px] border border-blue-100 bg-gradient-to-br from-white via-blue-50 to-slate-100 px-5 py-8 text-center shadow-[0_16px_44px_rgba(27,54,94,0.07)] dark:border-blue-300/10 dark:from-[#172944] dark:via-[#111d2d] dark:to-[#0b1422] dark:shadow-none sm:px-8 sm:py-10">
-                <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[22px] bg-blue-600 text-white shadow-lg shadow-blue-900/20 dark:bg-blue-500">
+                <CelebrationBurst label="Congratulations!" />
+
+                <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[22px] bg-blue-600 text-white shadow-lg shadow-blue-900/20 dark:bg-blue-500">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
 
-              <h2 className="mb-2 text-3xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-4xl">
+              <h2 className="relative mb-2 text-3xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-4xl">
                 Transfer Complete
               </h2>
-              <p className="mx-auto mb-7 max-w-md text-sm leading-6 text-gray-600 dark:text-gray-300">
+              <p className="relative mx-auto mb-7 max-w-md text-sm leading-6 text-gray-600 dark:text-gray-300">
                 Your transfer of <strong className="text-gray-950 dark:text-white">{account?.currency === "INR" ? "₹" : "$"}{Number(formData.amount).toLocaleString("en-IN")}</strong> to <strong className="text-gray-950 dark:text-white">{formData.recipientName || "your recipient"}</strong> is complete.
               </p>
 
-              <div className="mb-6 rounded-2xl border border-gray-200 bg-white/80 p-4 text-left dark:border-white/10 dark:bg-white/[0.04]">
+              <div className="relative mb-6 space-y-2 rounded-2xl border border-gray-200 bg-white/80 p-4 text-left dark:border-white/10 dark:bg-white/[0.04]">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[10px] font-extrabold uppercase tracking-widest text-gray-500 dark:text-gray-400">Transaction reference</span>
                   <span className="max-w-[55%] truncate font-mono text-xs font-bold text-gray-800 dark:text-gray-200">
                     #{transitionResponse?.transition?._id}
                   </span>
                 </div>
+                {formData.note && (
+                  <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-2 dark:border-white/10">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-gray-500 dark:text-gray-400">Note</span>
+                    <span className="max-w-[55%] truncate text-xs font-semibold text-gray-700 dark:text-gray-300">
+                      {formData.note}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setStep(1);
+                    setPin("");
+                    setIdempotencyKey("");
                     setFormData({
                       recipientName: "",
                       accountNumber: "",
@@ -511,11 +646,27 @@ const Transfer = () => {
                 >
                   New Transfer
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/history")}
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm font-extrabold text-gray-700 transition hover:bg-gray-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-gray-200 dark:hover:bg-white/10"
+                >
+                  View Activity
+                </button>
               </div>
               </div>
             </div>
           )}
       </div>
+      <TransactionPinModal
+        isOpen={showPinSetup}
+        mode="setup"
+        allowDismiss={false}
+        onSuccess={() => {
+          setShowPinSetup(false);
+          setErrorMsg("");
+        }}
+      />
     </main>
   );
 };

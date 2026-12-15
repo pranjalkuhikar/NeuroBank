@@ -15,19 +15,29 @@ import {
   CreditCard,
   Building2,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   AlertCircle,
   History,
   User,
 } from "lucide-react-native";
+import { router } from "expo-router";
 import BrandLogo from "../../components/BrandLogo";
+import CelebrationBurst from "../../components/CelebrationBurst";
+import TransactionPinModal from "../../components/TransactionPinModal";
 import { useThemePreferences } from "../../context/ThemePreferences";
+import { useProfileQuery } from "../../services/auth.api.js";
 import { useGetAccountQuery, accountApi } from "../../services/account.api.js";
 import {
   useCreateTransitionMutation,
   useGetHistoryQuery,
 } from "../../services/transition.api.js";
 import { useDispatch } from "react-redux";
+
+const createIdempotencyKey = () =>
+  `nb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const Transfer = () => {
   const { colorScheme } = useThemePreferences();
@@ -36,6 +46,10 @@ const Transfer = () => {
   const [step, setStep] = useState(1);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [showPinSetup, setShowPinSetup] = useState(false);
   const [formData, setFormData] = useState({
     recipientName: "",
     accountNumber: "",
@@ -45,6 +59,8 @@ const Transfer = () => {
   });
 
   const dispatch = useDispatch();
+  const { data: profileData } = useProfileQuery({});
+  const hasPin = Boolean(profileData?.user?.hasPin);
 
   React.useEffect(() => {
     const showSubscription = Keyboard.addListener("keyboardDidShow", () =>
@@ -72,13 +88,49 @@ const Transfer = () => {
     { isLoading: isTransitioning, data: transitionResponse },
   ] = useCreateTransitionMutation();
 
-  const handleNext = () => setStep(step + 1);
+  const handleNext = () => {
+    setErrorMsg("");
+    const parsedAmount = Number(formData.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg("Enter a valid positive transfer amount.");
+      return;
+    }
+    if (Math.abs(parsedAmount * 100 - Math.round(parsedAmount * 100)) > 1e-8) {
+      setErrorMsg("Amount can have at most 2 decimal places.");
+      return;
+    }
+    if (
+      accountData?.account?.accountNumber &&
+      String(formData.accountNumber).trim() ===
+        String(accountData.account.accountNumber).trim()
+    ) {
+      setErrorMsg("You cannot transfer money to the same source account.");
+      return;
+    }
+    setIdempotencyKey(createIdempotencyKey());
+    setPin("");
+    setStep(2);
+    if (profileData?.user && !hasPin) {
+      setShowPinSetup(true);
+    }
+  };
   const handleBack = () => {
     setErrorMsg("");
-    setStep(step - 1);
+    setPin("");
+    setStep(1);
   };
 
   const handleConfirmTransfer = async () => {
+    if (!hasPin) {
+      setShowPinSetup(true);
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pin)) {
+      setErrorMsg("Enter your 4-digit transaction PIN to authorize this transfer.");
+      return;
+    }
+
     if (accountData?.account?.balance < Number(formData.amount)) {
       setErrorMsg("Insufficient balance for this transfer.");
       return;
@@ -91,21 +143,28 @@ const Transfer = () => {
     }
 
     try {
-      const idempotencyKey =
-        Date.now().toString(36) + Math.random().toString(36).substring(2);
+      const requestKey = idempotencyKey || createIdempotencyKey();
+      if (!idempotencyKey) setIdempotencyKey(requestKey);
+
       const result = await createTransition({
         fromAccount: accountId,
-        toAccount: formData.accountNumber,
+        toAccount: formData.accountNumber.trim(),
         amount: Number(formData.amount),
-        idempotencyKey: idempotencyKey,
+        note: formData.note.trim(),
+        pin,
+        idempotencyKey: requestKey,
       }).unwrap();
 
       if (result) {
         // Invalidate account cache to refetch balance in real-time
         dispatch(accountApi.util.invalidateTags(["Account"]));
+        setPin("");
         setStep(3);
       }
     } catch (err: any) {
+      if (err?.data?.code === "PIN_NOT_SET") {
+        setShowPinSetup(true);
+      }
       setErrorMsg(
         err?.data?.message || "Something went wrong. Please try again.",
       );
@@ -211,6 +270,14 @@ const Transfer = () => {
           {/* Transfer Logic */}
           {step === 1 && (
             <View className="space-y-8">
+              {errorMsg ? (
+                <View className="mb-4 flex-row items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-400/20 dark:bg-red-400/10">
+                  <AlertCircle size={20} color="#ef4444" />
+                  <Text className="flex-1 text-sm font-bold text-red-700 dark:text-red-300">
+                    {errorMsg}
+                  </Text>
+                </View>
+              ) : null}
               {/* Recent Payees */}
               <View className="mb-6 rounded-[22px] border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-[#111d2d]">
                 <View className="mb-4 flex-row items-center gap-3">
@@ -532,6 +599,68 @@ const Transfer = () => {
                     ) : null}
                   </View>
 
+                  {!hasPin ? (
+                    <View className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/25 dark:bg-amber-400/10">
+                      <View className="flex-row items-start gap-3">
+                        <KeyRound size={18} color={isDark ? "#fcd34d" : "#b45309"} />
+                        <View className="flex-1">
+                          <Text className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                            4-digit Transaction PIN required
+                          </Text>
+                          <Text className="mt-1 text-xs leading-5 text-amber-800 dark:text-amber-200/80">
+                            Set your 4-digit PIN before completing your first transfer.
+                          </Text>
+                          <Pressable
+                            onPress={() => setShowPinSetup(true)}
+                            className="mt-3 self-start flex-row items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 dark:bg-amber-500"
+                          >
+                            <KeyRound size={14} color="#ffffff" />
+                            <Text className="text-xs font-bold text-white">
+                              Set 4-digit PIN
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  ) : (
+                    <View className="mb-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.06]">
+                      <View className="mb-2 flex-row items-center justify-between">
+                        <View className="flex-row items-center gap-1.5">
+                          <KeyRound size={14} color={primaryColor} />
+                          <Text className="text-[10px] font-black uppercase tracking-widest text-blue-800 dark:text-blue-200">
+                            Enter 4-digit Transaction PIN
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => setShowPin((visiblePin) => !visiblePin)}
+                          className="flex-row items-center gap-1"
+                        >
+                          {showPin ? (
+                            <EyeOff size={14} color={primaryColor} />
+                          ) : (
+                            <Eye size={14} color={primaryColor} />
+                          )}
+                          <Text className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                            {showPin ? "Hide" : "Show"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <TextInput
+                        value={pin}
+                        onChangeText={(text) => {
+                          setErrorMsg("");
+                          setPin(text.replace(/\D/g, "").slice(0, 4));
+                        }}
+                        keyboardType="number-pad"
+                        maxLength={4}
+                        secureTextEntry={!showPin}
+                        placeholder="••••"
+                        placeholderTextColor="#9ca3af"
+                        className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-center font-mono text-2xl font-black tracking-[0.6em] text-gray-950 dark:border-white/10 dark:bg-[#0b1728] dark:text-white"
+                      />
+                    </View>
+                  )}
+
                   <View className="flex-row gap-3 pt-1">
                     <Pressable
                       onPress={handleBack}
@@ -567,7 +696,9 @@ const Transfer = () => {
           )}
 
           {step === 3 && (
-            <View className="rounded-[26px] border border-blue-100 bg-blue-50 p-5 dark:border-blue-300/10 dark:bg-[#14233a]">
+            <View className="relative overflow-hidden rounded-[26px] border border-blue-100 bg-blue-50 p-5 dark:border-blue-300/10 dark:bg-[#14233a]">
+              <CelebrationBurst label="Congratulations!" />
+
               <View className="mb-5 h-16 w-16 items-center justify-center self-center rounded-[22px] bg-blue-600 shadow-md dark:bg-blue-500">
                 <CheckCircle2 size={32} color="#ffffff" />
               </View>
@@ -588,7 +719,7 @@ const Transfer = () => {
                 is complete.
               </Text>
 
-              <View className="mb-5 rounded-xl border border-gray-200 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[0.04]">
+              <View className="mb-5 gap-2 rounded-xl border border-gray-200 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[0.04]">
                 <View className="flex-row items-center justify-between gap-3">
                   <Text className="text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                     Transaction reference
@@ -600,12 +731,27 @@ const Transfer = () => {
                     #{transitionResponse?.transition?._id?.slice(-8)}
                   </Text>
                 </View>
+                {formData.note ? (
+                  <View className="flex-row items-center justify-between gap-3 border-t border-gray-100 pt-2 dark:border-white/10">
+                    <Text className="text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                      Note
+                    </Text>
+                    <Text
+                      className="max-w-[55%] text-xs font-semibold text-gray-700 dark:text-gray-300"
+                      numberOfLines={1}
+                    >
+                      {formData.note}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
-              <View className="w-full">
+              <View className="w-full gap-3">
                 <Pressable
                   onPress={() => {
                     setStep(1);
+                    setPin("");
+                    setIdempotencyKey("");
                     setFormData({
                       recipientName: "",
                       accountNumber: "",
@@ -620,11 +766,28 @@ const Transfer = () => {
                     New Transfer
                   </Text>
                 </Pressable>
+                <Pressable
+                  onPress={() => router.push("/(tabs)/history")}
+                  className="w-full items-center justify-center rounded-xl border border-gray-200 bg-white py-3.5 dark:border-white/10 dark:bg-white/[0.05]"
+                >
+                  <Text className="text-sm font-extrabold text-gray-700 dark:text-gray-200">
+                    View Activity
+                  </Text>
+                </Pressable>
               </View>
             </View>
           )}
         </View>
       </ScrollView>
+      <TransactionPinModal
+        visible={showPinSetup}
+        mode="setup"
+        allowDismiss={false}
+        onSuccess={() => {
+          setShowPinSetup(false);
+          setErrorMsg("");
+        }}
+      />
     </KeyboardAvoidingView>
   );
 };

@@ -39,6 +39,21 @@ export const authApi = createApi({
       }),
       providesTags: ["User"],
     }),
+    setPin: build.mutation({
+      query: (body) => ({
+        url: "/pin",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["User"],
+    }),
+    verifyPin: build.mutation({
+      query: (body) => ({
+        url: "/pin/verify",
+        method: "POST",
+        body,
+      }),
+    }),
   }),
 });
 
@@ -47,4 +62,6 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useProfileQuery,
+  useSetPinMutation,
+  useVerifyPinMutation,
 } = authApi;

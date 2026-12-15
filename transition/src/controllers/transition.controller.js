@@ -2,8 +2,15 @@ import mongoose from "mongoose";
 import Transition from "../models/transition.model.js";
 import Account from "../models/account.model.js";
 import Ledger from "../models/ledger.model.js";
+import config from "../configs/config.js";
 import { publishToQueue } from "../broker/rabbit.js";
 import publishNotificationEvents from "../broker/consumer.js";
+import {
+  isValidPinFormat,
+  parsePositiveAmount,
+  roundCurrency,
+  verifyUserTransactionPin,
+} from "../utils/transferRules.js";
 
 const getAccountByReference = async (reference, session) => {
   if (mongoose.Types.ObjectId.isValid(reference)) {
@@ -14,12 +21,18 @@ const getAccountByReference = async (reference, session) => {
 };
 
 const getLedgerBalance = async (accountId, session) => {
-  const entries = await Ledger.find({ accountId: String(accountId) }).session(session);
-  return entries.reduce(
-    (balance, entry) =>
-      entry.type === "credit" ? balance + entry.amount : balance - entry.amount,
-    0,
-  );
+  const totals = await Ledger.aggregate([
+    { $match: { accountId: String(accountId) } },
+    { $group: { _id: "$type", total: { $sum: "$amount" } } },
+  ]).session(session);
+
+  let credits = 0;
+  let debits = 0;
+  for (const row of totals) {
+    if (row._id === "credit") credits = Number(row.total || 0);
+    if (row._id === "debit") debits = Number(row.total || 0);
+  }
+  return roundCurrency(credits - debits);
 };
 
 const replayIdempotentRequest = async (idempotencyKey, fromAccount, toAccount, amount, res) => {
@@ -82,19 +95,40 @@ const publishTransitionEvents = async ({
 };
 
 export const createTransition = async (req, res) => {
-  const { fromAccount, toAccount, idempotencyKey } = req.body;
-  const amount = Number(req.body.amount);
+  const { fromAccount, toAccount, idempotencyKey, pin, note } = req.body;
+  const amount = parsePositiveAmount(req.body.amount);
 
-  if (!fromAccount || !toAccount || !idempotencyKey || !Number.isFinite(amount) || amount <= 0) {
+  if (!fromAccount || !toAccount || !idempotencyKey || amount === null) {
     return res.status(400).json({
-      message: "Valid source, destination, positive amount, and idempotency key are required",
+      message: "Valid source, destination, positive amount (up to 2 decimals), and idempotency key are required",
     });
   }
-  if (String(fromAccount) === String(toAccount)) {
+  if (String(fromAccount).trim() === String(toAccount).trim()) {
     return res.status(400).json({ message: "Source and destination accounts cannot be the same" });
   }
   if (typeof idempotencyKey !== "string" || idempotencyKey.trim().length < 8 || idempotencyKey.length > 128) {
     return res.status(400).json({ message: "Idempotency key must be between 8 and 128 characters" });
+  }
+
+  const cleanNote = typeof note === "string" ? note.trim().slice(0, 200) : "";
+
+  if (!isValidPinFormat(pin)) {
+    return res.status(400).json({
+      code: "PIN_REQUIRED",
+      message: "Valid 4-digit transaction PIN is required",
+    });
+  }
+
+  const pinVerification = await verifyUserTransactionPin({
+    pin,
+    token: req.authToken,
+    authServiceUrl: config.AUTH_SERVICE_URL,
+  });
+  if (!pinVerification.ok) {
+    return res.status(pinVerification.status).json({
+      code: pinVerification.code,
+      message: pinVerification.message,
+    });
   }
 
   const sourceForReplay = await getAccountByReference(fromAccount);
@@ -126,6 +160,11 @@ export const createTransition = async (req, res) => {
       if (!toAccountObj) {
         const error = new Error("Recipient account not found");
         error.statusCode = 404;
+        throw error;
+      }
+      if (String(fromAccountObj._id) === String(toAccountObj._id)) {
+        const error = new Error("Source and destination accounts cannot be the same");
+        error.statusCode = 400;
         throw error;
       }
       if (String(fromAccountObj.owner) !== String(req.user?.id)) {
@@ -160,6 +199,7 @@ export const createTransition = async (req, res) => {
         fromAccount: fromAccountObj._id,
         toAccount: toAccountObj._id,
         amount,
+        note: cleanNote,
         idempotencyKey: idempotencyKey.trim(),
         status: "pending",
       });
@@ -229,23 +269,42 @@ export const getTransitions = async (req, res) => {
       return res.status(400).json({ message: "Account ID or Number is required" });
     }
 
-    let searchId = accountId;
-    if (!mongoose.Types.ObjectId.isValid(accountId)) {
-      const account = await Account.findOne({ accountNumber: String(accountId) });
-      if (!account) {
-        return res.status(404).json({ message: "Account not found with the provided account number" });
-      }
-      searchId = account._id;
+    const account = await getAccountByReference(accountId);
+    if (!account) {
+      return res.status(404).json({ message: "Account not found" });
     }
 
-    const transitions = await Transition.find({
-      $or: [{ fromAccount: searchId }, { toAccount: searchId }],
-    })
-      .sort({ createdAt: -1 })
-      .limit(10)
-      .populate("fromAccount toAccount", "accountNumber status");
+    if (String(account.owner) !== String(req.user?.id)) {
+      return res.status(403).json({
+        message: "You are not allowed to view transactions for this account",
+      });
+    }
 
-    return res.status(200).json({ transitions });
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+    const filter = {
+      $or: [{ fromAccount: account._id }, { toAccount: account._id }],
+    };
+
+    const [transitions, total] = await Promise.all([
+      Transition.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("fromAccount toAccount", "accountNumber status"),
+      Transition.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      transitions,
+      pagination: {
+        page,
+        limit,
+        total,
+        hasMore: skip + transitions.length < total,
+      },
+    });
   } catch (error) {
     console.error("Get transitions error:", error);
     return res.status(500).json({ message: "Internal server error" });
@@ -254,11 +313,11 @@ export const getTransitions = async (req, res) => {
 
 export const generateInitialFunds = async (req, res) => {
   const { toAccount, idempotencyKey } = req.body;
-  const amount = Number(req.body.amount);
+  const amount = parsePositiveAmount(req.body.amount);
 
-  if (!toAccount || !idempotencyKey || !Number.isFinite(amount) || amount <= 0) {
+  if (!toAccount || !idempotencyKey || amount === null) {
     return res.status(400).json({
-      message: "Valid target account, positive amount, and idempotency key are required",
+      message: "Valid target account, positive amount (up to 2 decimals), and idempotency key are required",
     });
   }
   if (typeof idempotencyKey !== "string" || idempotencyKey.trim().length < 8 || idempotencyKey.length > 128) {

@@ -1,6 +1,8 @@
+import { randomInt } from "node:crypto";
+
 function generateAccountNumber() {
   const bankCode = "9876";
-  const random = Math.floor(10000000 + Math.random() * 90000000);
+  const random = randomInt(10000000, 100000000);
   return bankCode + random;
 }
 

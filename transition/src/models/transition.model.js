@@ -42,6 +42,12 @@ const transitionSchema = new mongoose.Schema(
       index: true,
       unique: true,
     },
+    note: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
   },
   { timestamps: true },
 );

@@ -58,7 +58,12 @@ async function persistTestRuns() {
 async function loadTestRuns() {
   try {
     const saved = JSON.parse(await readFile(testHistoryFile, "utf8"));
-    if (Array.isArray(saved)) {\n      testRuns.push(...saved.slice(0, TEST_HISTORY_LIMIT));\n      for (const run of testRuns) {\n        if (run.status === "running") { run.status = "interrupted"; run.completedAt = new Date().toISOString(); }\n      }\n    }
+    if (Array.isArray(saved)) {
+      testRuns.push(...saved.slice(0, TEST_HISTORY_LIMIT));
+      for (const run of testRuns) {
+        if (run.status === "running") { run.status = "interrupted"; run.completedAt = new Date().toISOString(); }
+      }
+    }
   } catch {
     // A missing history file is expected on the first start.
   }
